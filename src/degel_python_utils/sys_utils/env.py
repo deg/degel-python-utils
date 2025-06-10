@@ -89,7 +89,11 @@ def obscure_private(val: str, len_to_show: int) -> str:
     Returns:
         str: The obscured string.
     """
-    return f"{val[:len_to_show]}...{val[-len_to_show:]}" if val else ""
+    if not val:
+        return ""
+    if len(val) < (len_to_show * 3):
+        return "********"
+    return f"{val[:len_to_show]}...{val[-len_to_show:]}"
 
 
 # Expose only a singleton environment manager
