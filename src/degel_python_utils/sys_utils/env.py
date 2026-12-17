@@ -8,7 +8,7 @@ import os
 from datetime import datetime
 from typing import Self
 
-from .log_tools import setup_logger
+from ..log import setup_logger
 
 logger = setup_logger(__name__)
 

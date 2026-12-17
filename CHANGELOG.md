@@ -10,6 +10,13 @@ A clean break from 1.x. Projects on 1.x should stay there.
 - Drop the unused dependencies fastapi, uvicorn, requests, google-search-results,
   python-multipart and openpyxl
 - Build with uv and hatchling; lint with ruff, mypy and pyright
+- [BREAKING] Replace the logger: `degel_python_utils.log`, colorized by
+  colorlog in place of blessings. `setup_logger(name)` no longer takes a level, adds a
+  handler only once and does not propagate to the root logger; `AppLogger` replaces
+  `DegelLogger`. New: `err_oneliner`, `set_global_log_level`, `LOG_FORMAT`.
+  Removed: the `log_prefix` context variable and `one_line_exception`
+- [BUG-FIX] A CRITICAL line is printed; 1.x raised RuntimeError without printing it
+- [BUG-FIX] Each line is printed once, and other handlers see the record unchanged
 
 ## [v1.0.2] - 2025-03-19
 
