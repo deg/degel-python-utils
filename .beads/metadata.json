@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "degel_python_utils",
+  "project_id": "97ad70d4-8b09-4658-8ea6-6d7d8ca67d55"
+}
