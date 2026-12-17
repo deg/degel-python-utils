@@ -1,0 +1,96 @@
+[project]
+name = "degel-python-utils"
+version = "2.0.0"
+description = "Shared Python utilities from Degel Software Ltd."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "David Goldfarb", email = "deg@degel.com" }]
+requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+    "Typing :: Typed",
+]
+dependencies = [
+    "blessings",
+]
+
+[project.urls]
+Homepage = "https://github.com/deg/degel-python-utils"
+Changelog = "https://github.com/deg/degel-python-utils/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pdoc>=16.0.0",
+    "pre-commit>=4.7.0",
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/degel_python_utils"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/CHANGELOG.md", "/README.md", "/LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",  # pycodestyle, pyflakes
+    "I",            # import order
+    "UP",           # syntax the minimum Python allows
+    "B",            # likely bugs
+    "SIM",          # simpler forms
+    "RUF",          # ruff's own
+    "D",            # docstrings: this is a published library
+    "ANN",          # annotations
+    "S",            # security (was bandit)
+    "PT",           # pytest style
+    "C4",           # comprehensions
+    "PTH",          # pathlib over os.path
+    "G",            # logging calls format lazily
+    "LOG",          # logging misuse
+    "T20",          # no print in a library
+]
+# Punctuation typed on purpose in prose and log text.
+allowed-confusables = ["–", "−", "×", "…"]
+ignore = [
+    "ANN401",  # `Any` is right for logging's *args and **kwargs, which take anything
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Tests document themselves by name; assert is how pytest checks.
+"tests/**" = ["D", "S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+files = ["src", "tests"]
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"

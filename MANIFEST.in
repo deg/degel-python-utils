@@ -1,6 +1,0 @@
-include README.md
-include LICENSE
-include CHANGELOG.md
-include setup.cfg
-include setup.py
-recursive-include src *

@@ -4,13 +4,12 @@ import contextvars
 import logging
 import time
 import traceback
-from typing import Any, Literal, Self, Union, cast
+from types import TracebackType
+from typing import Any, Literal, Self, cast
 
-from blessings import Terminal
+from blessings import Terminal  # type: ignore[import-untyped]  # pyright: ignore[reportMissingTypeStubs]
 
-log_prefix: contextvars.ContextVar[str] = contextvars.ContextVar(
-    "log_prefix", default=""
-)
+log_prefix: contextvars.ContextVar[str] = contextvars.ContextVar("log_prefix", default="")
 
 
 class DegelLogger(logging.Logger):
@@ -44,7 +43,7 @@ class DegelLogger(logging.Logger):
         *args: Any,
         **kwargs: Any,
     ) -> None:
-        """Log an exception as a single‐line ERROR, forwarding all args/kwargs."""
+        """Log an exception as a single-line ERROR, forwarding all args/kwargs."""
         # Try to grab the last frame of the original traceback
         tb = e.__traceback__
         if tb:
@@ -90,14 +89,12 @@ class DegelLogFormatter(logging.Formatter):
         ct = self.converter(record.created)
         prefix = log_prefix.get()
         record.msg = f"{prefix}{record.msg}"
-        record.asctime = (
-            f"{time.strftime('%Y-%m-%d %H:%M:%S', ct)},{int(record.msecs):03}"
-        )
+        record.asctime = f"{time.strftime('%Y-%m-%d %H:%M:%S', ct)},{int(record.msecs):03}"
         color = ""
         level = ""
         if self.use_color and self.t is not None:
             color = self.get_color(record.levelno)
-            level = f"{record.levelname+':':<10}"
+            level = f"{record.levelname + ':':<10}"
             record.levelname = f"{color}{level}{self.t.normal}"
             record.msg = f"{color}{record.msg}{self.t.normal}"
 
@@ -118,7 +115,7 @@ class DegelLogFormatter(logging.Formatter):
         """Map log levels to colors."""
         if not self.t:
             return ""
-        return {
+        colors: dict[int, str] = {
             DegelLogger.DEBUG: self.t.red + self.t.bold,
             DegelLogger.MINOR: self.t.yellow,
             DegelLogger.INFO: self.t.blue,
@@ -126,16 +123,21 @@ class DegelLogFormatter(logging.Formatter):
             DegelLogger.WARNING: self.t.yellow,
             DegelLogger.ERROR: self.t.red,
             DegelLogger.CRITICAL: self.t.red,
-        }.get(levelno, self.t.normal)
+        }
+        return colors.get(levelno, str(self.t.normal))
 
-    def formatException(self: Self, ei: Union[Exception, tuple]) -> str:
+    def formatException(
+        self: Self,
+        ei: tuple[type[BaseException], BaseException, TracebackType | None]
+        | tuple[None, None, None],
+    ) -> str:
         """Highlight exception lines."""
         if self.use_color and self.t is not None:
-            return self.t.red + super().formatException(cast(tuple, ei)) + self.t.normal
-        return super().formatException(cast(tuple, ei))
+            return str(self.t.red + super().formatException(ei) + self.t.normal)
+        return super().formatException(ei)
 
 
-class DegelLogHandler(logging.StreamHandler):
+class DegelLogHandler(logging.StreamHandler):  # type: ignore[type-arg]  # pyright: ignore[reportMissingTypeArgument]
     """Auto-exit the app if it hits a critical error."""
 
     def emit(self: Self, record: logging.LogRecord) -> None:

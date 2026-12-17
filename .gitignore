@@ -68,13 +68,13 @@ venv.bak/
 # VS Code
 .vscode/
 
+# ruff
+.ruff_cache/
+
 # mypy
 .mypy_cache/
 dmypy.json
 dmypy.json.5
-
-# pipenv
-Pipfile.lock
 
 # egg info
 *.egg-info/

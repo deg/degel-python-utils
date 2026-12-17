@@ -1,5 +1,4 @@
-"""
-Tools to manage environment variables in a controlled way.
+"""Tools to manage environment variables in a controlled way.
 
 We can't prevent you from calling the global environment directly, but you can use these
 accessors for error-checked access, e.g., to catch typos.
@@ -12,7 +11,6 @@ from typing import Self
 from .log_tools import setup_logger
 
 logger = setup_logger(__name__)
-# pylint: disable=logging-fstring-interpolation
 
 
 class _AppEnv:
@@ -28,8 +26,7 @@ class _AppEnv:
         self.app_name = app_name
 
     def register_env_var(self: Self, var: str, private: bool = False) -> None:
-        """
-        Register a variable, which we expect to find in the OS environment at runtime.
+        """Register a variable, which we expect to find in the OS environment at runtime.
 
         [TODO]
         - We may want an option to name the variable different from the OS env var.
@@ -40,13 +37,12 @@ class _AppEnv:
         """
         value = os.environ.get(var)
         if value is None:
-            logger.warning(f"Environment variable {var} not found.")
+            logger.warning("Environment variable %s not found.", var)
         else:
             self.registered_vars.append({"name": var, "private": private})
 
     def show_env(self: Self) -> None:
-        """
-        Show the program state and environment variables.
+        """Show the program state and environment variables.
 
         Typically called at startup.
 
@@ -54,21 +50,20 @@ class _AppEnv:
         """
         logger.info("================")
         now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        logger.info(f"{self.app_name} environment at {now_str}")
+        logger.info("%s environment at %s", self.app_name, now_str)
         for var in self.registered_vars:
             var_name = var["name"]
             var_value = os.environ.get(str(var_name))
             if var_value and var["private"]:
                 var_value = obscure_private(var_value, 4)
-            logger.info(f"{var_name}: {var_value}")
+            logger.info("%s: %s", var_name, var_value)
         logger.info("================")
 
     def get_env_var(self: Self, var: str) -> str | None:
-        """
-        Get the value of a registered environment variable.
+        """Get the value of a registered environment variable.
 
         Args:
-            name (str): The name of the environment variable.
+            var (str): The name of the environment variable.
 
         Returns:
             str | None: The value of the environment variable.
@@ -79,13 +74,13 @@ class _AppEnv:
 
 
 def obscure_private(val: str, len_to_show: int) -> str:
-    """
-    Obscures part of a string, useful for hiding sensitive information in logs.
+    """Obscures part of a string, useful for hiding sensitive information in logs.
 
     Args:
         val (str): The value to obscure.
         len_to_show (int): The number of characters to show at the beginning and end
         of the string.
+
     Returns:
         str: The obscured string.
     """

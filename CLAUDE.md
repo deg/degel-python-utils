@@ -1,16 +1,30 @@
 # CLAUDE.md — degel-python-utils
 
 Shared Python utilities library, published to PyPI. Package `degel_python_utils`,
-src layout under `src/`. Dependency management: **pipenv** (`Pipfile`), not uv.
+src layout under `src/`. Tooling as in David's current projects: **uv** (`pyproject.toml`,
+`uv.lock`), hatchling, ruff, mypy strict, pyright strict, pytest. Python 3.12 or later.
+
+Version 2 is a clean break from 1.x: projects written against 1.x stay on it, so v2
+carries no compatibility layer.
+
+This repository is public, and so are its beads once pushed. Code, comments, docs,
+commit messages and bead text never name the projects or companies that use the
+library: notes about one of them go in that project's own tracker.
 
 ## Make targets (verified against the Makefile)
 ```
-make install    make lint     make test     make clean    make outdated
-make document   make build    # build runs verify-changelog, verify-all-committed, lint, test
+make install    make lint     make format   make test     make test-all
+make clean      make outdated make document make build    make publish
 ```
 
-`make build` refuses to proceed unless `CHANGELOG.md` is updated and the tree is fully
-committed — update the changelog as part of the change, not after.
+- `make lint` runs ruff format --check, ruff check, mypy and pyright.
+- `make test-all` runs the tests on Python 3.12 and 3.14, the oldest and newest supported.
+- `make build` runs verify-changelog, verify-all-committed, lint and test-all first, so it
+  refuses to proceed unless `CHANGELOG.md` has the current version and the tree is fully
+  committed: update the changelog as part of the change, not after.
+- Commits run pre-commit through beads' git hook (`.beads/hooks/pre-commit`), and
+  pre-commit runs `make lint`. Do not run `pre-commit install`: git's `core.hooksPath`
+  points at `.beads/hooks`.
 
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:1105d646 -->

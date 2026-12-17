@@ -1,13 +1,10 @@
-PACKAGE_NAME:=degel_python_utils
-PYTHON:=python
-PIPENV:=pipenv
-SRC_DIR:=src
-# TESTS_DIR:=tests
+PACKAGE_NAME := degel_python_utils
+SRC_DIR := src
+TESTS_DIR := tests
+# The oldest and newest Python this library supports (pyproject.toml's requires-python).
+TEST_PYTHONS := 3.12 3.14
 
 .DEFAULT_GOAL := help
-
-# Set the shell to run all recipe lines in a single shell session
-.ONESHELL:
 
 # Show this help message
 help:
@@ -26,46 +23,61 @@ help:
 .PHONY: help
 
 
-# Setup pipenv environment and git hooks
+# Create the .venv from uv.lock (beads' git hook runs pre-commit from it)
 install:
-	@$(PIPENV) install --dev
-	@pre-commit install
+	uv sync --frozen
 .PHONY: install
 
 
-# Clean up
+# Remove build products and caches
 clean:
-	@rm -rf build docs dist *.egg-info
-	@rm -rf .mypy_cache .pytest_cache .venv Pipfile.lock
-	@find . -type d -name '__pycache__' -exec rm -rf {} +
-	@find . -type f -name '*.pyc' -delete
-	@find . -type f -name '*.pyo' -delete
+	rm -rf build dist docs .venv .pytest_cache .ruff_cache .mypy_cache
+	find . -type d -name '__pycache__' -prune -exec rm -rf {} +
 .PHONY: clean
 
 
-# Lint the code
+# Ruff format check, ruff lint, mypy, pyright
 lint:
-	@$(PIPENV) run pylint $(SRC_DIR) $(TESTS_DIR)
-	pre-commit run --all-files
+	@lint_failed=0; \
+	echo "ruff format..."; uv run ruff format --check $(SRC_DIR) $(TESTS_DIR) || lint_failed=1; \
+	echo "ruff check..."; uv run ruff check $(SRC_DIR) $(TESTS_DIR) || lint_failed=1; \
+	echo "mypy..."; uv run mypy || lint_failed=1; \
+	echo "pyright..."; uv run pyright || lint_failed=1; \
+	exit $$lint_failed
 .PHONY: lint
 
 
-# Run tests
+# Reformat and apply ruff's safe fixes
+format:
+	uv run ruff format $(SRC_DIR) $(TESTS_DIR)
+	uv run ruff check --fix $(SRC_DIR) $(TESTS_DIR)
+.PHONY: format
+
+
+# Run the tests on the project's Python
 test:
-	@PYTHONPATH=$(SRC_DIR) $(PIPENV) run pytest
+	uv run pytest
 .PHONY: test
+
+
+# Run the tests on the oldest and newest supported Pythons
+test-all:
+	@set -e; for py in $(TEST_PYTHONS); do \
+	    echo "Python $$py:"; \
+	    uv run --isolated --python $$py pytest; \
+	done
+.PHONY: test-all
 
 
 # List outdated dependencies
 outdated:
-	@pipenv install --dev
-	@pipenv update --outdated
-.PHONY outdated:
+	uv tree --outdated --depth 1
+.PHONY: outdated
 
 
-# Verify changelog contains the current version
+# Verify the changelog has an entry for the current version
 verify-changelog:
-	@VERSION=$$( $(PIPENV) run python setup.py --version ) && \
+	@VERSION=$$(uv version --short) && \
 	if ! grep -q "\[v$$VERSION\]" CHANGELOG.md; then \
 		echo "CHANGELOG.md does not contain the current version ($$VERSION)"; \
 		exit 1; \
@@ -82,27 +94,27 @@ verify-all-committed:
 .PHONY: verify-all-committed
 
 
-# Generate documentation
+# Generate the API documentation into docs/
 document:
-	@$(PIPENV) run pdoc -o docs $(SRC_DIR)/$(PACKAGE_NAME)
+	uv run pdoc -o docs $(SRC_DIR)/$(PACKAGE_NAME)
 .PHONY: document
 
 
-# Build, e.g., for distribution
-build: verify-changelog verify-all-committed lint test
-	@rm -rf dist
-	@$(PIPENV) run $(PYTHON) -m build
-	@$(PIPENV) run twine check dist/*
+# Build the wheel and sdist into dist/
+build: verify-changelog verify-all-committed lint test-all
+	rm -rf dist
+	uv build
+	uvx twine check dist/*
 .PHONY: build
 
 
-# Publish to PyPI and update GitHub Pages
-# Note: relies on API key in ~/.pypirc
+# Publish to PyPI, tag the release, and update the docs on GitHub Pages
+# Note: twine reads the PyPI API token from ~/.pypirc
 publish: build document
-	@$(PIPENV) run twine upload dist/*
-	@git push origin
-	$(eval VERSION=$(shell $(PIPENV) run $(PYTHON) setup.py --version))
-	@git tag v$(VERSION)
-	@git push origin --tags
-	@$(PIPENV) run ghp-import -n -p -f docs -m "Update documentation for version $(VERSION)"
+	uvx twine upload dist/*
+	git push origin
+	VERSION=$$(uv version --short) && \
+	git tag v$$VERSION && \
+	git push origin --tags && \
+	uvx ghp-import -n -p -f docs -m "Update documentation for version $$VERSION"
 .PHONY: publish

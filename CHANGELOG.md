@@ -1,5 +1,16 @@
 # Changelog
 
+## [v2.0.0] - unreleased
+
+A clean break from 1.x. Projects on 1.x should stay there.
+
+- [BREAKING] Remove read_data_table, write_data_table, the DegelUtilsError exception
+  classes, append_to_filename and ComparisonFunction
+- [BREAKING] Require Python 3.12 or later
+- Drop the unused dependencies fastapi, uvicorn, requests, google-search-results,
+  python-multipart and openpyxl
+- Build with uv and hatchling; lint with ruff, mypy and pyright
+
 ## [v1.0.2] - 2025-03-19
 
 - [BUG-FIX] Advertise PEP 561 typing
