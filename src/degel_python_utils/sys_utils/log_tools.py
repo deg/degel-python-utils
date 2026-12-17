@@ -3,6 +3,7 @@
 import contextvars
 import logging
 import time
+import traceback
 from typing import Any, Literal, Self, Union, cast
 
 from blessings import Terminal
@@ -35,6 +36,35 @@ class DegelLogger(logging.Logger):
         """Log level MAJOR."""
         if self.isEnabledFor(self.MAJOR):
             self._log(self.MAJOR, message, args, **kwargs)
+
+    def one_line_exception(
+        self: Self,
+        e: Exception,
+        message: str,
+        *args: Any,
+        **kwargs: Any,
+    ) -> None:
+        """Log an exception as a single‐line ERROR, forwarding all args/kwargs."""
+        # Try to grab the last frame of the original traceback
+        tb = e.__traceback__
+        if tb:
+            frame = traceback.extract_tb(tb)[-1]
+            location = f" at {frame.filename}:{frame.lineno}"
+        else:
+            location = ""
+
+        # Use a format string + args so logging can be lazy;
+        # forward any extra args/kwargs, and include exc_info
+        self.error(
+            "🔥 %s: %s: %s%s",
+            message,
+            type(e).__name__,
+            e,
+            location,
+            *args,
+            exc_info=e,
+            **kwargs,
+        )
 
 
 logging.setLoggerClass(DegelLogger)
