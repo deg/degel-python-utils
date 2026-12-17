@@ -17,6 +17,19 @@ A clean break from 1.x. Projects on 1.x should stay there.
   Removed: the `log_prefix` context variable and `one_line_exception`
 - [BUG-FIX] A CRITICAL line is printed; 1.x raised RuntimeError without printing it
 - [BUG-FIX] Each line is printed once, and other handlers see the record unchanged
+- [BREAKING] Replace `appEnv` with a new registry, `the_app_env` (class `AppEnv`), in
+  `degel_python_utils.env`. A variable registered while unset is still registered:
+  `get_env_var` returns None for it. New: `get_env_var_or_default`, `get_startup_lines`,
+  `redact`, and `load_env_files`, whose files the banner lists
+- The startup banner masks a secret as its first and last 2 characters and its length
+  (`mask_secret`), and hides URL passwords (`mask_url_password`). `obscure_private` is gone
+- `load_env_files`: layered `.env` files, lowest precedence first, with values already in
+  the environment winning, `${VAR}` resolved against earlier files, and an optional
+  `forbidden` guard against a setting in the wrong file. Also `describe_source` and
+  `find_project_root`
+- `redact_secrets` removes given secrets by value, then Google (`AIza`, and AI Studio's
+  newer `AQ.`), OpenAI and Anthropic keys by pattern
+- New dependency: python-dotenv
 
 ## [v1.0.2] - 2025-03-19
 

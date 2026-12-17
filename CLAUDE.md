@@ -11,6 +11,19 @@ This repository is public, and so are its beads once pushed. Code, comments, doc
 commit messages and bead text never name the projects or companies that use the
 library: notes about one of them go in that project's own tracker.
 
+## Modules
+
+- `log.py`: the logger (colorlog, MINOR and MAJOR levels).
+- `env.py`: the environment registry `the_app_env`, with its startup banner.
+- `env_files.py`: layered `.env` loading. The file list is lowest precedence first and has
+  no default, on purpose: applications load different files, and a hidden order can
+  point an app at the wrong database.
+- `masking.py`: `mask_secret`, `mask_url_password`, `redact_secrets` (by value, then by
+  key pattern).
+
+Code that belongs to one application stays in that application; the library takes
+parameters instead.
+
 ## Make targets (verified against the Makefile)
 ```
 make install    make lint     make format   make test     make test-all

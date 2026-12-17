@@ -1,5 +1,14 @@
-"""Degel Python Utilities: logging and environment helpers shared by David's projects."""
+"""Degel Python Utilities: logging and environment helpers shared by David's projects.
 
+- :mod:`~degel_python_utils.log`: a logger with MINOR and MAJOR levels and color output.
+- :mod:`~degel_python_utils.env`: a registry of the environment variables an application
+  reads, logged at startup with secrets masked.
+- :mod:`~degel_python_utils.env_files`: layered ``.env`` file loading.
+- :mod:`~degel_python_utils.masking`: masking and redaction of secrets.
+"""
+
+from .env import AppEnv, the_app_env
+from .env_files import MisplacedSettingError, describe_source, find_project_root, load_env_files
 from .log import (
     LOG_FORMAT,
     MAJOR_LEVEL,
@@ -9,15 +18,23 @@ from .log import (
     set_global_log_level,
     setup_logger,
 )
-from .sys_utils.env import appEnv
+from .masking import mask_secret, mask_url_password, redact_secrets
 
 __all__ = [
     "LOG_FORMAT",
     "MAJOR_LEVEL",
     "MINOR_LEVEL",
+    "AppEnv",
     "AppLogger",
-    "appEnv",
+    "MisplacedSettingError",
+    "describe_source",
     "err_oneliner",
+    "find_project_root",
+    "load_env_files",
+    "mask_secret",
+    "mask_url_password",
+    "redact_secrets",
     "set_global_log_level",
     "setup_logger",
+    "the_app_env",
 ]

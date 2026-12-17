@@ -13,6 +13,43 @@ uv add degel-python-utils
 Version 2 needs Python 3.12 or later. It is a clean break from 1.x: projects written
 against 1.x should stay on it (`degel-python-utils<2`).
 
+### Logging
+
+```python
+from degel_python_utils import setup_logger
+
+logger = setup_logger(__name__)
+logger.info("Started %s", name)
+logger.major("Worth noticing, not a warning")   # between INFO and WARNING
+logger.minor("Light detail")                      # between DEBUG and INFO
+```
+
+Lines go to stdout, in color when the console can show it (a TTY, `FORCE_COLOR=1`, or a
+color `TERM`). Calling `setup_logger` again for the same name returns the same logger
+without a second handler.
+
+### Environment variables
+
+```python
+from pathlib import Path
+from degel_python_utils import find_project_root, the_app_env
+
+root = find_project_root(Path(__file__))          # nearest directory holding .git
+the_app_env.load_env_files(root, (".env", ".env.secret", ".env.local"))
+the_app_env.set_app_name("myapp")
+the_app_env.register_env_var("DATABASE_URL")
+the_app_env.register_env_var("GEMINI_API_KEY", private=True)
+the_app_env.show_env()       # logs every variable; secrets as "AQ…xy (53 chars)"
+
+url = the_app_env.get_env_var("DATABASE_URL")     # raises on an unregistered name
+logger.warning("Upstream said: %s", the_app_env.redact(error_text))
+```
+
+`load_env_files` takes the files **lowest precedence first**: a later file overrides an
+earlier one, a variable already in the environment is never overwritten, and `${VAR}`
+in a value resolves against the files before it. `forbidden=` refuses a setting in a
+file where it does not belong.
+
 ## Developing degel-python-utils
 
 You need [uv](https://docs.astral.sh/uv/).
