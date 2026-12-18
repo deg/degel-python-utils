@@ -10,6 +10,7 @@ A clean break from 1.x. Projects on 1.x should stay there.
 - Drop the unused dependencies fastapi, uvicorn, requests, google-search-results,
   python-multipart and openpyxl
 - Build with uv and hatchling; lint with ruff, mypy and pyright
+- Releases are published by GitHub Actions with PyPI trusted publishing: no API token
 - [BREAKING] Replace the logger: `degel_python_utils.log`, colorized by
   colorlog in place of blessings. `setup_logger(name)` no longer takes a level, adds a
   handler only once and does not propagate to the root logger; `AppLogger` replaces
