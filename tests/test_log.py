@@ -133,6 +133,42 @@ class TestSetupLogger:
         assert record.getMessage() == "plain text"
 
 
+class TestOtherLoggersAreLeftAlone:
+    """An earlier setLoggerClass made every later logger an AppLogger at INFO."""
+
+    def test_a_new_plain_logger_is_a_plain_logger(self) -> None:
+        logger = logging.getLogger("test_log.third_party.created_after_import")
+        assert type(logger) is logging.Logger
+        assert logger.level == logging.NOTSET
+
+    def test_a_library_can_still_be_quieted_at_its_top_logger(self) -> None:
+        logging.getLogger("test_log.noisy_lib").setLevel(logging.WARNING)
+        child = logging.getLogger("test_log.noisy_lib.client")
+        assert not child.isEnabledFor(logging.INFO)
+
+    def test_a_logger_created_earlier_is_upgraded_in_place(
+        self, logger_name: str, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Before, setup_logger returned it as a plain Logger and .major() failed."""
+        plain = logging.getLogger(logger_name)
+        logger = setup_logger(logger_name)
+        assert logger is plain
+        assert isinstance(logger, AppLogger)
+        logger.major("upgraded")
+        assert "upgraded" in capsys.readouterr().out
+
+    def test_starts_at_info(self, logger_name: str) -> None:
+        assert setup_logger(logger_name).level == logging.INFO
+
+    def test_keeps_a_level_already_set(self, logger_name: str) -> None:
+        logging.getLogger(logger_name).setLevel(logging.DEBUG)
+        assert setup_logger(logger_name).level == logging.DEBUG
+
+    def test_refuses_the_root_logger(self) -> None:
+        with pytest.raises(ValueError, match="root logger"):
+            setup_logger("")
+
+
 class TestSetGlobalLogLevel:
     def test_changes_level_on_existing_logger(self, logger_name: str) -> None:
         logger = setup_logger(logger_name)

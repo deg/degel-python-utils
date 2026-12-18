@@ -7,8 +7,15 @@ was never registered, which catches typos.
 
 It replaces this library's 1.x ``appEnv``. The banner shows secrets as their ends and
 length, hides URL passwords, and lists the env files read.
+
+The registry's messages (warnings and the banner) go through the application's logging:
+a logger given to :meth:`AppEnv.set_logger`, or else this module's plain logger whenever the
+application has configured logging. Only when nothing would show them does the registry
+print to stdout itself, through :func:`~degel_python_utils.log.setup_logger`. Importing the
+module sets up no handler.
 """
 
+import logging
 import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -18,8 +25,6 @@ from pathlib import Path
 from .env_files import load_env_files
 from .log import setup_logger
 from .masking import mask_secret, mask_url_password, redact_secrets
-
-logger = setup_logger(__name__)
 
 RULE = "=" * 64
 
@@ -39,6 +44,21 @@ class AppEnv:
         self._registered: dict[str, _RegisteredVar] = {}
         self.env_files_read: list[Path] | None = None
         """The files :meth:`load_env_files` read; None if it was never called."""
+        self._logger: logging.Logger | None = None
+
+    def set_logger(self, logger: logging.Logger) -> None:
+        """Send the registry's warnings and banner to *logger*, such as the application's."""
+        self._logger = logger
+
+    def _log(self) -> logging.Logger:
+        if self._logger is not None:
+            return self._logger
+        plain = logging.getLogger(__name__)
+        if plain.hasHandlers():
+            return plain
+        # Nothing configured would show the line. A child name, so that the module's own
+        # logger keeps no handler and follows the application's setup if that comes later.
+        return setup_logger(f"{__name__}.console")
 
     def set_app_name(self, app_name: str) -> None:
         """Name the application in the startup banner."""
@@ -56,7 +76,7 @@ class AppEnv:
                 :meth:`redact`.
         """
         if var not in os.environ:
-            logger.warning("Environment variable %s not found.", var)
+            self._log().warning("Environment variable %s not found.", var)
         self._registered[var] = _RegisteredVar(var, private)
 
     def get_env_var(self, var: str) -> str | None:
@@ -129,6 +149,7 @@ class AppEnv:
 
     def show_env(self) -> None:
         """Log the startup banner, at INFO."""
+        logger = self._log()
         for line in self.get_startup_lines():
             logger.info("%s", line)
 

@@ -37,6 +37,7 @@ from degel_python_utils import find_project_root, the_app_env
 root = find_project_root(Path(__file__))          # nearest directory holding .git
 the_app_env.load_env_files(root, (".env", ".env.secret", ".env.local"))
 the_app_env.set_app_name("myapp")
+the_app_env.set_logger(logger)                   # optional: banner and warnings go here
 the_app_env.register_env_var("DATABASE_URL")
 the_app_env.register_env_var("GEMINI_API_KEY", private=True)
 the_app_env.show_env()       # logs every variable; secrets as "AQ…xy (53 chars)"
