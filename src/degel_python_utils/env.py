@@ -22,11 +22,20 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .env_files import load_env_files
+from .env_files import describe_source, load_env_files
 from .log import setup_logger
 from .masking import mask_secret, mask_url_password, redact_secrets
 
 RULE = "=" * 64
+
+
+class MissingSettingError(SystemExit):
+    """A variable registered as required is unset or empty.
+
+    A SystemExit, like :class:`~degel_python_utils.env_files.MisplacedSettingError`: raised
+    at startup, it ends the program with its message alone, which names the variable and
+    where it stands, rather than a traceback.
+    """
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +54,7 @@ class AppEnv:
         self.env_files_read: list[Path] | None = None
         """The files :meth:`load_env_files` read; None if it was never called."""
         self._logger: logging.Logger | None = None
+        self._env_files_searched: tuple[Path, Sequence[str]] | None = None
 
     def set_logger(self, logger: logging.Logger) -> None:
         """Send the registry's warnings and banner to *logger*, such as the application's."""
@@ -64,20 +74,35 @@ class AppEnv:
         """Name the application in the startup banner."""
         self.app_name = app_name
 
-    def register_env_var(self, var: str, private: bool = False) -> None:
+    def register_env_var(self, var: str, private: bool = False, required: bool = False) -> None:
         """Register a variable the application reads, warning if it is not set.
 
-        A missing variable is still registered: the banner shows it as not set, and
-        :meth:`get_env_var` returns None for it.
+        A missing variable that is not required is still registered: the banner shows it
+        as not set, and :meth:`get_env_var` returns None for it.
 
         Args:
             var: The variable's name in the environment.
             private: Whether it is a secret, to be masked in the banner and removed by
                 :meth:`redact`.
+            required: Whether the application cannot run without it. Unset or empty, it
+                stops the program here, at startup, rather than wherever it is first read.
+
+        Raises:
+            MissingSettingError: *required* is true and the variable is unset or empty.
         """
+        if required and not os.environ.get(var):
+            raise MissingSettingError(self._missing_message(var))
         if var not in os.environ:
             self._log().warning("Environment variable %s not found.", var)
         self._registered[var] = _RegisteredVar(var, private)
+
+    def _missing_message(self, var: str) -> str:
+        if self._env_files_searched is None:
+            return f"\nerror: {var} is required but not set.\n"
+        root, files = self._env_files_searched
+        where = describe_source(var, root, files)
+        searched = ", ".join(str(root / name) for name in files)
+        return f"\nerror: {var} is required but {where}.\n       Env files searched: {searched}\n"
 
     def get_env_var(self, var: str) -> str | None:
         """Return a registered variable's value, or None if it is not set.
@@ -117,6 +142,7 @@ class AppEnv:
         See :func:`degel_python_utils.env_files.load_env_files` for the arguments and the
         precedence rules.
         """
+        self._env_files_searched = (root, tuple(files))
         self.env_files_read = load_env_files(root, files, forbidden=forbidden)
         return self.env_files_read
 

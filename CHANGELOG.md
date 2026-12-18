@@ -24,6 +24,8 @@ A clean break from 1.x. Projects on 1.x should stay there.
   `degel_python_utils.env`. A variable registered while unset is still registered:
   `get_env_var` returns None for it. New: `get_env_var_or_default`, `get_startup_lines`,
   `redact`, and `load_env_files`, whose files the banner lists
+- `register_env_var(..., required=True)` stops the program at startup when the variable
+  is unset or empty (`MissingSettingError`), saying where it stands in the env files
 - The registry sets up no handler at import. Its warnings and banner go to the logger
   given to `set_logger`, else through the application's logging, else to stdout
 - The startup banner masks a secret as its first and last 2 characters and its length
