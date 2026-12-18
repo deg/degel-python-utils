@@ -1,5 +1,36 @@
 # Changelog
 
+## [v2.0.0] - unreleased
+
+A clean break from 1.x. Projects on 1.x should stay there.
+
+- [BREAKING] Remove read_data_table, write_data_table, the DegelUtilsError exception
+  classes, append_to_filename and ComparisonFunction
+- [BREAKING] Require Python 3.12 or later
+- Drop the unused dependencies fastapi, uvicorn, requests, google-search-results,
+  python-multipart and openpyxl
+- Build with uv and hatchling; lint with ruff, mypy and pyright
+- [BREAKING] Replace the logger: `degel_python_utils.log`, colorized by
+  colorlog in place of blessings. `setup_logger(name)` no longer takes a level, adds a
+  handler only once and does not propagate to the root logger; `AppLogger` replaces
+  `DegelLogger`. New: `err_oneliner`, `set_global_log_level`, `LOG_FORMAT`.
+  Removed: the `log_prefix` context variable and `one_line_exception`
+- [BUG-FIX] A CRITICAL line is printed; 1.x raised RuntimeError without printing it
+- [BUG-FIX] Each line is printed once, and other handlers see the record unchanged
+- [BREAKING] Replace `appEnv` with a new registry, `the_app_env` (class `AppEnv`), in
+  `degel_python_utils.env`. A variable registered while unset is still registered:
+  `get_env_var` returns None for it. New: `get_env_var_or_default`, `get_startup_lines`,
+  `redact`, and `load_env_files`, whose files the banner lists
+- The startup banner masks a secret as its first and last 2 characters and its length
+  (`mask_secret`), and hides URL passwords (`mask_url_password`). `obscure_private` is gone
+- `load_env_files`: layered `.env` files, lowest precedence first, with values already in
+  the environment winning, `${VAR}` resolved against earlier files, and an optional
+  `forbidden` guard against a setting in the wrong file. Also `describe_source` and
+  `find_project_root`
+- `redact_secrets` removes given secrets by value, then Google (`AIza`, and AI Studio's
+  newer `AQ.`), OpenAI and Anthropic keys by pattern
+- New dependency: python-dotenv
+
 ## [v1.0.2] - 2025-03-19
 
 - [BUG-FIX] Advertise PEP 561 typing

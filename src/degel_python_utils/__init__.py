@@ -1,26 +1,40 @@
-"""Degel Python Utilities is a collection of my useful Python helper functions.
+"""Degel Python Utilities: logging and environment helpers shared by David's projects.
 
-For now, it is still scattershot, but I expect it to grow and self-organize as I merge
-in more projects.
-
+- :mod:`~degel_python_utils.log`: a logger with MINOR and MAJOR levels and color output.
+- :mod:`~degel_python_utils.env`: a registry of the environment variables an application
+  reads, logged at startup with secrets masked.
+- :mod:`~degel_python_utils.env_files`: layered ``.env`` file loading.
+- :mod:`~degel_python_utils.masking`: masking and redaction of secrets.
 """
 
-from .data.read_table import read_data_table
-from .data.write_table import write_data_table
-from .sys_utils.env import appEnv
-from .sys_utils.errors import DegelUtilsError, ExternalApiError, UnsupportedError
-from .sys_utils.file_system import append_to_filename
-from .sys_utils.log_tools import setup_logger
-from .sys_utils.typing_helpers import ComparisonFunction
+from .env import AppEnv, the_app_env
+from .env_files import MisplacedSettingError, describe_source, find_project_root, load_env_files
+from .log import (
+    LOG_FORMAT,
+    MAJOR_LEVEL,
+    MINOR_LEVEL,
+    AppLogger,
+    err_oneliner,
+    set_global_log_level,
+    setup_logger,
+)
+from .masking import mask_secret, mask_url_password, redact_secrets
 
 __all__ = [
-    "append_to_filename",
-    "appEnv",
-    "ComparisonFunction",
-    "DegelUtilsError",
-    "ExternalApiError",
-    "read_data_table",
+    "LOG_FORMAT",
+    "MAJOR_LEVEL",
+    "MINOR_LEVEL",
+    "AppEnv",
+    "AppLogger",
+    "MisplacedSettingError",
+    "describe_source",
+    "err_oneliner",
+    "find_project_root",
+    "load_env_files",
+    "mask_secret",
+    "mask_url_password",
+    "redact_secrets",
+    "set_global_log_level",
     "setup_logger",
-    "UnsupportedError",
-    "write_data_table",
+    "the_app_env",
 ]

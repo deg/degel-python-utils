@@ -4,140 +4,76 @@ Shared Python utilities from Degel Software Ltd.
 
 ## Using degel-python-utils
 
-### Initial setup on a new machine
+Add it to a project with uv:
 
-To get started with `degel-python-utils` on a new machine, follow these steps:
+```bash
+uv add degel-python-utils
+```
 
-1. **Clone the repository:**
+Version 2 needs Python 3.12 or later. It is a clean break from 1.x: projects written
+against 1.x should stay on it (`degel-python-utils<2`).
 
-   ```bash
-   git clone https://github.com/yourusername/degel-python-utils.git
-   cd degel-python-utils
-   ```
+### Logging
 
-2. **Install dependencies:**
+```python
+from degel_python_utils import setup_logger
 
-   Make sure you have `pipenv` installed. If not, install it using `pip`:
+logger = setup_logger(__name__)
+logger.info("Started %s", name)
+logger.major("Worth noticing, not a warning")   # between INFO and WARNING
+logger.minor("Light detail")                      # between DEBUG and INFO
+```
 
-   ```bash
-   pip install pipenv
-   ```
+Lines go to stdout, in color when the console can show it (a TTY, `FORCE_COLOR=1`, or a
+color `TERM`). Calling `setup_logger` again for the same name returns the same logger
+without a second handler.
 
-   Then, install the project dependencies and pre-commit hooks:
+### Environment variables
 
-   ```bash
-   make install
-   ```
+```python
+from pathlib import Path
+from degel_python_utils import find_project_root, the_app_env
 
+root = find_project_root(Path(__file__))          # nearest directory holding .git
+the_app_env.load_env_files(root, (".env", ".env.secret", ".env.local"))
+the_app_env.set_app_name("myapp")
+the_app_env.register_env_var("DATABASE_URL")
+the_app_env.register_env_var("GEMINI_API_KEY", private=True)
+the_app_env.show_env()       # logs every variable; secrets as "AQ…xy (53 chars)"
 
-### Using degel-python-utils in other projects
+url = the_app_env.get_env_var("DATABASE_URL")     # raises on an unregistered name
+logger.warning("Upstream said: %s", the_app_env.redact(error_text))
+```
 
-To use `degel-python-utils` in other projects, you need to install it via PyPI:
+`load_env_files` takes the files **lowest precedence first**: a later file overrides an
+earlier one, a variable already in the environment is never overwritten, and `${VAR}`
+in a value resolves against the files before it. `forbidden=` refuses a setting in a
+file where it does not belong.
 
-1. **Install the library:**
+## Developing degel-python-utils
 
-   Add `degel-python-utils` to your `Pipfile` or install it directly using `pipenv`:
+You need [uv](https://docs.astral.sh/uv/).
 
-   ```bash
-   pipenv install degel-python-utils
-   ```
+```bash
+git clone git@github.com:deg/degel-python-utils.git
+cd degel-python-utils
+make install     # create .venv from uv.lock
+make lint        # ruff format check, ruff lint, mypy, pyright
+make test        # pytest on the project's Python (3.12)
+make test-all    # pytest on Python 3.12 and 3.14
+make format      # reformat, and apply ruff's safe fixes
+```
 
-2. **Import and use:**
+Each commit runs pre-commit through the beads git hook, and pre-commit runs `make lint`.
 
-   You can now import and use the utility functions provided by `degel-python-utils` in
-   your project:
+## Distributing degel-python-utils
 
-   ```python
-   from degel_python_utils import some_function
-
-   some_function()
-   ```
-
-### Developing degel-python-utils
-
-If you want to contribute to the development of `degel-python-utils` or make local
-modifications, follow these steps:
-
-1. **Clone the repository:**
-
-   ```bash
-   git clone https://github.com/yourusername/degel-python-utils.git
-   cd degel-python-utils
-   ```
-
-2. **Install dependencies and pre-commit hooks:**
-
-   ```bash
-   make install
-   ```
-
-4. **Run tests:**
-
-   Ensure all tests pass before making changes:
-
-   ```bash
-   make test
-   ```
-
-5. **Make your changes:**
-
-   Edit the code as needed. Ensure that your code follows the project's coding standards.
-
-6. **Lint and test:**
-
-   Before committing your changes, run linting and tests:
-
-   ```bash
-   make lint
-   make test
-   ```
-
-7. **Commit and push:**
-
-   Commit your changes and push to your fork or branch:
-
-   ```bash
-   git add .
-   git commit -m "Describe your changes"
-   git push origin your-branch
-   ```
-
-### Distributing degel-python-utils
-
-To distribute a new version of `degel-python-utils`, follow these steps:
-
-1. **Update version:**
-
-   Update the version number in `setup.cfg`.
-
-2. **Build the package:**
-
-   Use `build` to create the distribution package:
-
-   ```bash
-   make build
-   ```
-
-3. **Upload to PyPI:**
-
-   Upload the package to PyPI using `twine`:
-
-   ```bash
-   make publish
-   ```
-
-4. **Tag the release:**
-
-   Tag the new release in your git repository:
-
-   ```bash
-   git tag vX.Y.Z
-   git push origin vX.Y.Z
-   ```
-
-By following these instructions, you can effectively use, develop, and distribute the
-`degel-python-utils` library. If you encounter any issues or have questions, feel free
-to open an issue on the GitHub repository.
+1. Set the new version: `uv version --bump minor` (or `major`, `patch`).
+2. Add the version's entry to `CHANGELOG.md` and commit.
+3. `make build` checks the changelog, the clean tree, lint and tests, then builds
+   `dist/`.
+4. `make publish` uploads to PyPI (twine reads the token from `~/.pypirc`), tags the
+   release, pushes, and updates the API docs on GitHub Pages.
 
 
 ### License and copyright
