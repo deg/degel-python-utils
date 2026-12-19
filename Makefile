@@ -108,13 +108,14 @@ build: verify-changelog verify-all-committed lint test-all
 .PHONY: build
 
 
-# Publish to PyPI, tag the release, and update the docs on GitHub Pages
-# Note: twine reads the PyPI API token from ~/.pypirc
+# Release: push the branch and a version tag; GitHub Actions then publishes to PyPI.
+# Also updates the docs on GitHub Pages. Three pushes: branch, tag, gh-pages.
+# (.github/workflows/publish.yml checks the tag, lints, tests, builds and uploads,
+# by trusted publishing: no PyPI token is stored here or on GitHub.)
 publish: build document
-	uvx twine upload dist/*
 	git push origin
 	VERSION=$$(uv version --short) && \
-	git tag v$$VERSION && \
-	git push origin --tags && \
+	git tag -a v$$VERSION -m "Release v$$VERSION" && \
+	git push origin v$$VERSION && \
 	uvx ghp-import -n -p -f docs -m "Update documentation for version $$VERSION"
 .PHONY: publish

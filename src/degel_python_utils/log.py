@@ -43,11 +43,7 @@ def err_oneliner(exc: BaseException) -> str:
 
 
 class AppLogger(logging.Logger):
-    """A logger with the MINOR and MAJOR levels."""
-
-    def __init__(self, name: str, level: int = logging.INFO) -> None:
-        """Create the logger at INFO, not the NOTSET a plain Logger starts at."""
-        super().__init__(name, level)
+    """A logger with the MINOR and MAJOR levels. Get one from :func:`setup_logger`."""
 
     def minor(self, message: str, *args: Any, **kwargs: Any) -> None:
         """Log light diagnostic information, below INFO."""
@@ -60,10 +56,6 @@ class AppLogger(logging.Logger):
             self._log(MAJOR_LEVEL, message, args, **kwargs)
 
 
-# So that logging.getLogger returns an AppLogger for every logger created from here on.
-logging.setLoggerClass(AppLogger)
-
-
 def _wants_color() -> bool:
     """Whether the console can show color: a TTY, FORCE_COLOR, or a color TERM (Docker)."""
     return (
@@ -73,14 +65,45 @@ def _wants_color() -> bool:
     )
 
 
+def _app_logger(name: str) -> AppLogger:
+    """Return the named logger as an AppLogger, leaving every other logger's class alone.
+
+    An earlier version called ``logging.setLoggerClass(AppLogger)`` at import instead. That
+    made every logger created afterwards an AppLogger at level INFO, other libraries'
+    included, so they stopped inheriting their parent's level and an application could no
+    longer quiet a library by setting the library's top logger.
+    """
+    manager = logging.Logger.manager
+    previous = manager.loggerClass
+    manager.loggerClass = AppLogger
+    try:
+        logger = logging.getLogger(name)
+    finally:
+        manager.loggerClass = previous
+    if not isinstance(logger, AppLogger):
+        # Created earlier by a plain getLogger. AppLogger adds methods, not state, so the
+        # logger can become one in place, keeping its handlers and level.
+        logger.__class__ = AppLogger
+    return cast("AppLogger", logger)
+
+
 def setup_logger(name: str) -> AppLogger:
     """Return the named logger, writing to stdout, without ever adding a second handler.
 
-    The logger does not propagate to the root logger, so a line is printed once even when
-    the application also configures logging.
+    The logger starts at INFO and does not propagate to the root logger, so a line is
+    printed once even when the application also configures logging. Other loggers are not
+    changed.
+
+    Raises:
+        ValueError: *name* is empty, which would name the root logger.
     """
-    logger = cast("AppLogger", logging.getLogger(name))
+    if not name:
+        msg = "setup_logger needs a logger name; the root logger is the application's"
+        raise ValueError(msg)
+    logger = _app_logger(name)
     logger.propagate = False
+    if logger.level == logging.NOTSET:
+        logger.setLevel(logging.INFO)
 
     if not any(isinstance(handler, logging.StreamHandler) for handler in logger.handlers):
         handler = logging.StreamHandler(sys.stdout)

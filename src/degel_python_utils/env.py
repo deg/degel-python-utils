@@ -7,21 +7,35 @@ was never registered, which catches typos.
 
 It replaces this library's 1.x ``appEnv``. The banner shows secrets as their ends and
 length, hides URL passwords, and lists the env files read.
+
+The registry's messages (warnings and the banner) go through the application's logging:
+a logger given to :meth:`AppEnv.set_logger`, or else this module's plain logger whenever the
+application has configured logging. Only when nothing would show them does the registry
+print to stdout itself, through :func:`~degel_python_utils.log.setup_logger`. Importing the
+module sets up no handler.
 """
 
+import logging
 import os
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .env_files import load_env_files
+from .env_files import describe_source, load_env_files
 from .log import setup_logger
 from .masking import mask_secret, mask_url_password, redact_secrets
 
-logger = setup_logger(__name__)
-
 RULE = "=" * 64
+
+
+class MissingSettingError(SystemExit):
+    """A variable registered as required is unset or empty.
+
+    A SystemExit, like :class:`~degel_python_utils.env_files.MisplacedSettingError`: raised
+    at startup, it ends the program with its message alone, which names the variable and
+    where it stands, rather than a traceback.
+    """
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,25 +53,56 @@ class AppEnv:
         self._registered: dict[str, _RegisteredVar] = {}
         self.env_files_read: list[Path] | None = None
         """The files :meth:`load_env_files` read; None if it was never called."""
+        self._logger: logging.Logger | None = None
+        self._env_files_searched: tuple[Path, Sequence[str]] | None = None
+
+    def set_logger(self, logger: logging.Logger) -> None:
+        """Send the registry's warnings and banner to *logger*, such as the application's."""
+        self._logger = logger
+
+    def _log(self) -> logging.Logger:
+        if self._logger is not None:
+            return self._logger
+        plain = logging.getLogger(__name__)
+        if plain.hasHandlers():
+            return plain
+        # Nothing configured would show the line. A child name, so that the module's own
+        # logger keeps no handler and follows the application's setup if that comes later.
+        return setup_logger(f"{__name__}.console")
 
     def set_app_name(self, app_name: str) -> None:
         """Name the application in the startup banner."""
         self.app_name = app_name
 
-    def register_env_var(self, var: str, private: bool = False) -> None:
+    def register_env_var(self, var: str, private: bool = False, required: bool = False) -> None:
         """Register a variable the application reads, warning if it is not set.
 
-        A missing variable is still registered: the banner shows it as not set, and
-        :meth:`get_env_var` returns None for it.
+        A missing variable that is not required is still registered: the banner shows it
+        as not set, and :meth:`get_env_var` returns None for it.
 
         Args:
             var: The variable's name in the environment.
             private: Whether it is a secret, to be masked in the banner and removed by
                 :meth:`redact`.
+            required: Whether the application cannot run without it. Unset or empty, it
+                stops the program here, at startup, rather than wherever it is first read.
+
+        Raises:
+            MissingSettingError: *required* is true and the variable is unset or empty.
         """
+        if required and not os.environ.get(var):
+            raise MissingSettingError(self._missing_message(var))
         if var not in os.environ:
-            logger.warning("Environment variable %s not found.", var)
+            self._log().warning("Environment variable %s not found.", var)
         self._registered[var] = _RegisteredVar(var, private)
+
+    def _missing_message(self, var: str) -> str:
+        if self._env_files_searched is None:
+            return f"\nerror: {var} is required but not set.\n"
+        root, files = self._env_files_searched
+        where = describe_source(var, root, files)
+        searched = ", ".join(str(root / name) for name in files)
+        return f"\nerror: {var} is required but {where}.\n       Env files searched: {searched}\n"
 
     def get_env_var(self, var: str) -> str | None:
         """Return a registered variable's value, or None if it is not set.
@@ -97,6 +142,7 @@ class AppEnv:
         See :func:`degel_python_utils.env_files.load_env_files` for the arguments and the
         precedence rules.
         """
+        self._env_files_searched = (root, tuple(files))
         self.env_files_read = load_env_files(root, files, forbidden=forbidden)
         return self.env_files_read
 
@@ -129,6 +175,7 @@ class AppEnv:
 
     def show_env(self) -> None:
         """Log the startup banner, at INFO."""
+        logger = self._log()
         for line in self.get_startup_lines():
             logger.info("%s", line)
 

@@ -37,7 +37,8 @@ from degel_python_utils import find_project_root, the_app_env
 root = find_project_root(Path(__file__))          # nearest directory holding .git
 the_app_env.load_env_files(root, (".env", ".env.secret", ".env.local"))
 the_app_env.set_app_name("myapp")
-the_app_env.register_env_var("DATABASE_URL")
+the_app_env.set_logger(logger)                   # optional: banner and warnings go here
+the_app_env.register_env_var("DATABASE_URL", required=True)  # unset: stop now, saying so
 the_app_env.register_env_var("GEMINI_API_KEY", private=True)
 the_app_env.show_env()       # logs every variable; secrets as "AQ…xy (53 chars)"
 
@@ -68,12 +69,20 @@ Each commit runs pre-commit through the beads git hook, and pre-commit runs `mak
 
 ## Distributing degel-python-utils
 
+Releases are published to PyPI by GitHub Actions (`.github/workflows/publish.yml`) when
+a version tag is pushed. It uses PyPI's trusted publishing, so no API token is stored
+anywhere: PyPI trusts that workflow, in this repository, to upload this project.
+
 1. Set the new version: `uv version --bump minor` (or `major`, `patch`).
 2. Add the version's entry to `CHANGELOG.md` and commit.
-3. `make build` checks the changelog, the clean tree, lint and tests, then builds
-   `dist/`.
-4. `make publish` uploads to PyPI (twine reads the token from `~/.pypirc`), tags the
-   release, pushes, and updates the API docs on GitHub Pages.
+3. `make publish` checks the changelog, the clean tree, lint and tests, then pushes the
+   branch and a `vX.Y.Z` tag, and updates the API docs on GitHub Pages.
+4. The workflow checks that the tag matches the version, lints, tests, builds and
+   uploads. Watch it under the repository's Actions tab.
+
+One-time setup, already needed before the first release this way: on pypi.org, in the
+project's Settings under Publishing, add a GitHub publisher with owner `deg`, repository
+`degel-python-utils`, workflow `publish.yml` and environment `pypi`.
 
 
 ### License and copyright

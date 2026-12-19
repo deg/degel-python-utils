@@ -5,12 +5,14 @@ process was given without revealing any secret.
 """
 
 import logging
+import subprocess
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
-from degel_python_utils.env import AppEnv, the_app_env
+from degel_python_utils.env import AppEnv, MissingSettingError, the_app_env
 from degel_python_utils.masking import REDACTED
 
 NEW_GEMINI_KEY = "AQ.not-a-real-gemini-key-but-fifty-three-chars-long-xy"
@@ -27,11 +29,8 @@ def env(monkeypatch: pytest.MonkeyPatch) -> AppEnv:
 
 
 @pytest.fixture
-def env_log(
-    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
-) -> Iterator[pytest.LogCaptureFixture]:
-    """The env module's log lines. Its logger does not propagate, so caplog needs it to."""
-    monkeypatch.setattr(logging.getLogger("degel_python_utils.env"), "propagate", True)
+def env_log(caplog: pytest.LogCaptureFixture) -> Iterator[pytest.LogCaptureFixture]:
+    """The env module's log lines, which reach caplog like any library's."""
     with caplog.at_level(logging.INFO, logger="degel_python_utils.env"):
         yield caplog
 
@@ -65,6 +64,39 @@ class TestRegistry:
 
     def test_the_module_has_one_shared_registry(self) -> None:
         assert isinstance(the_app_env, AppEnv)
+
+
+class TestRequired:
+    def test_a_required_variable_that_is_set_registers(
+        self, env: AppEnv, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("DPU_PLAIN", "here")
+        env.register_env_var("DPU_PLAIN", required=True)
+        assert env.get_env_var("DPU_PLAIN") == "here"
+
+    @pytest.mark.parametrize("value", [None, ""])
+    def test_an_unset_or_empty_required_variable_stops_the_program(
+        self, env: AppEnv, monkeypatch: pytest.MonkeyPatch, value: str | None
+    ) -> None:
+        if value is not None:
+            monkeypatch.setenv("DPU_MISSING", value)
+        with pytest.raises(MissingSettingError, match="DPU_MISSING is required but not set"):
+            env.register_env_var("DPU_MISSING", required=True)
+
+    def test_the_message_says_where_it_stands_in_the_env_files(
+        self, env: AppEnv, tmp_path: Path
+    ) -> None:
+        (tmp_path / ".env.secret").write_text("DPU_MISSING=\n")
+        env.load_env_files(tmp_path, (".env", ".env.secret"))
+        with pytest.raises(MissingSettingError) as excinfo:
+            env.register_env_var("DPU_MISSING", required=True)
+        message = str(excinfo.value)
+        assert "present in .env.secret but empty after parsing" in message
+        assert str(tmp_path / ".env") in message
+
+    def test_it_is_a_clean_exit_not_a_crash(self) -> None:
+        """A SystemExit prints its message without a traceback."""
+        assert issubclass(MissingSettingError, SystemExit)
 
 
 class TestOrDefault:
@@ -146,6 +178,45 @@ class TestStartupLines:
     def test_says_when_no_env_file_was_found(self, env: AppEnv, tmp_path: Path) -> None:
         env.load_env_files(tmp_path, (".env",))
         assert "  Env files read: none found" in env.get_startup_lines()
+
+
+class TestWhereTheLinesGo:
+    def test_importing_sets_up_no_handler(self) -> None:
+        assert logging.getLogger("degel_python_utils.env").handlers == []
+
+    def test_set_logger_routes_the_banner_and_warnings(
+        self, env: AppEnv, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        app_logger = logging.getLogger("test_env.the_app")
+        env.set_logger(app_logger)
+        with caplog.at_level(logging.INFO, logger="test_env.the_app"):
+            env.register_env_var("DPU_MISSING")
+            env.show_env()
+        assert {record.name for record in caplog.records} == {"test_env.the_app"}
+        assert "DPU_MISSING not found" in caplog.text
+        assert "DPU_MISSING" in caplog.records[-2].getMessage()
+
+    @pytest.mark.parametrize(
+        ("configure", "on_stdout"),
+        [
+            ("", True),  # nothing configured: the registry prints to stdout itself
+            ("logging.basicConfig(stream=sys.stderr, level=logging.INFO)", False),
+        ],
+    )
+    def test_follows_the_application_logging_setup(self, configure: str, on_stdout: bool) -> None:
+        """In a fresh process: pytest itself always configures handlers on the root logger."""
+        script = (
+            "import logging, sys\n"
+            f"{configure}\n"
+            "from degel_python_utils import the_app_env\n"
+            "the_app_env.set_app_name('Probe')\n"
+            "the_app_env.show_env()\n"
+        )
+        done = subprocess.run(  # noqa: S603 (this interpreter, a fixed script)
+            [sys.executable, "-c", script], capture_output=True, text=True, check=True
+        )
+        assert ("Probe environment" in done.stdout) is on_stdout
+        assert ("Probe environment" in done.stderr) is not on_stdout
 
 
 class TestRedact:

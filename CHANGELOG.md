@@ -10,6 +10,7 @@ A clean break from 1.x. Projects on 1.x should stay there.
 - Drop the unused dependencies fastapi, uvicorn, requests, google-search-results,
   python-multipart and openpyxl
 - Build with uv and hatchling; lint with ruff, mypy and pyright
+- Releases are published by GitHub Actions with PyPI trusted publishing: no API token
 - [BREAKING] Replace the logger: `degel_python_utils.log`, colorized by
   colorlog in place of blessings. `setup_logger(name)` no longer takes a level, adds a
   handler only once and does not propagate to the root logger; `AppLogger` replaces
@@ -17,10 +18,17 @@ A clean break from 1.x. Projects on 1.x should stay there.
   Removed: the `log_prefix` context variable and `one_line_exception`
 - [BUG-FIX] A CRITICAL line is printed; 1.x raised RuntimeError without printing it
 - [BUG-FIX] Each line is printed once, and other handlers see the record unchanged
+- Importing the library changes no other logger: `setup_logger` makes its own logger an
+  `AppLogger` (upgrading one created earlier in place) instead of setting the logger
+  class for the whole process, so other libraries' loggers keep inheriting their level
 - [BREAKING] Replace `appEnv` with a new registry, `the_app_env` (class `AppEnv`), in
   `degel_python_utils.env`. A variable registered while unset is still registered:
   `get_env_var` returns None for it. New: `get_env_var_or_default`, `get_startup_lines`,
   `redact`, and `load_env_files`, whose files the banner lists
+- `register_env_var(..., required=True)` stops the program at startup when the variable
+  is unset or empty (`MissingSettingError`), saying where it stands in the env files
+- The registry sets up no handler at import. Its warnings and banner go to the logger
+  given to `set_logger`, else through the application's logging, else to stdout
 - The startup banner masks a secret as its first and last 2 characters and its length
   (`mask_secret`), and hides URL passwords (`mask_url_password`). `obscure_private` is gone
 - `load_env_files`: layered `.env` files, lowest precedence first, with values already in
