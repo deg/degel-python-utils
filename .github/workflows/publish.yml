@@ -1,10 +1,15 @@
-# Publish a release to PyPI when a version tag (v2.0.0, ...) is pushed.
+# Publish a release to PyPI when a version tag (v2.0.0, ...) is pushed, then publish its API
+# docs to GitHub Pages (https://deg.github.io/degel-python-utils/).
 #
 # Trusted publishing: PyPI is set to trust this workflow, in this repository, running in
 # the "pypi" environment, and GitHub vouches for each run with a short-lived token (OIDC).
 # No PyPI API token is stored anywhere. Set up once on pypi.org: the project's Settings,
 # Publishing, add a GitHub publisher (owner deg, repository degel-python-utils, workflow
 # publish.yml, environment pypi).
+#
+# The docs job needs two one-time GitHub settings: Pages' source set to "GitHub Actions",
+# and the github-pages environment allowed to deploy from v* tags (by default it accepts
+# only the default branch).
 #
 # Actions are pinned to commits, not tags: a tag can be moved, and this job can publish.
 
@@ -71,3 +76,30 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - name: Upload
         run: uv publish --trusted-publishing always
+
+  docs:
+    name: Publish the API docs
+    # After the upload, so the docs never describe a release PyPI refused.
+    needs: publish
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: read  # check out the tagged code
+      pages: write  # deploy to GitHub Pages
+      id-token: write  # deploy-pages proves this run's identity to Pages
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+      - name: Build the docs
+        run: |
+          uv sync --frozen
+          make document
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
+        with:
+          path: docs/
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1

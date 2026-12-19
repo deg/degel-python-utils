@@ -35,9 +35,10 @@ make clean      make outdated make document make build    make publish
 - `make build` runs verify-changelog, verify-all-committed, lint and test-all first, so it
   refuses to proceed unless `CHANGELOG.md` has the current version and the tree is fully
   committed: update the changelog as part of the change, not after.
-- `make publish` does not upload: it pushes the branch, a `vX.Y.Z` tag and the docs
-  (three pushes, each needing David's yes), and `.github/workflows/publish.yml` uploads
-  to PyPI by trusted publishing. There is no PyPI token to use or look for.
+- `make publish` does not upload: it pushes the branch and a `vX.Y.Z` tag (two pushes,
+  each needing David's yes), and `.github/workflows/publish.yml` uploads to PyPI by
+  trusted publishing, then deploys the API docs to GitHub Pages. There is no PyPI token
+  to use or look for, and no gh-pages branch to push.
 - Commits run pre-commit through beads' git hook (`.beads/hooks/pre-commit`), and
   pre-commit runs `make lint`. Do not run `pre-commit install`: git's `core.hooksPath`
   points at `.beads/hooks`.

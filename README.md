@@ -2,6 +2,8 @@
 
 Shared Python utilities from Degel Software Ltd.
 
+API documentation: https://deg.github.io/degel-python-utils/
+
 ## Using degel-python-utils
 
 Add it to a project with uv:
@@ -76,13 +78,19 @@ anywhere: PyPI trusts that workflow, in this repository, to upload this project.
 1. Set the new version: `uv version --bump minor` (or `major`, `patch`).
 2. Add the version's entry to `CHANGELOG.md` and commit.
 3. `make publish` checks the changelog, the clean tree, lint and tests, then pushes the
-   branch and a `vX.Y.Z` tag, and updates the API docs on GitHub Pages.
+   branch and a `vX.Y.Z` tag.
 4. The workflow checks that the tag matches the version, lints, tests, builds and
-   uploads. Watch it under the repository's Actions tab.
+   uploads to PyPI, then deploys the API docs to GitHub Pages. Watch it under the
+   repository's Actions tab.
 
-One-time setup, already needed before the first release this way: on pypi.org, in the
-project's Settings under Publishing, add a GitHub publisher with owner `deg`, repository
-`degel-python-utils`, workflow `publish.yml` and environment `pypi`.
+`make document` builds the same docs locally, into `docs/`.
+
+One-time setup, needed before the first release this way:
+- On pypi.org, in the project's Settings under Publishing, add a GitHub publisher with
+  owner `deg`, repository `degel-python-utils`, workflow `publish.yml` and environment
+  `pypi`.
+- On GitHub, in the repository's Settings under Pages, set the source to "GitHub
+  Actions"; then under Environments, let `github-pages` deploy from tags matching `v*`.
 
 
 ### License and copyright

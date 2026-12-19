@@ -22,6 +22,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/deg/degel-python-utils"
+Documentation = "https://deg.github.io/degel-python-utils/"
 Changelog = "https://github.com/deg/degel-python-utils/blob/main/CHANGELOG.md"
 
 [dependency-groups]
