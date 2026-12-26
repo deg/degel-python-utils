@@ -94,9 +94,9 @@ verify-all-committed:
 .PHONY: verify-all-committed
 
 
-# Generate the API documentation into docs/
+# Generate the API documentation into docs/ (Google-style docstrings)
 document:
-	uv run pdoc -o docs $(SRC_DIR)/$(PACKAGE_NAME)
+	uv run pdoc -d google -o docs $(SRC_DIR)/$(PACKAGE_NAME)
 .PHONY: document
 
 
@@ -108,14 +108,13 @@ build: verify-changelog verify-all-committed lint test-all
 .PHONY: build
 
 
-# Release: push the branch and a version tag; GitHub Actions then publishes to PyPI.
-# Also updates the docs on GitHub Pages. Three pushes: branch, tag, gh-pages.
+# Release: push the branch and a version tag (two pushes). GitHub Actions then
+# publishes to PyPI and deploys the API docs to GitHub Pages.
 # (.github/workflows/publish.yml checks the tag, lints, tests, builds and uploads,
 # by trusted publishing: no PyPI token is stored here or on GitHub.)
-publish: build document
+publish: build
 	git push origin
 	VERSION=$$(uv version --short) && \
 	git tag -a v$$VERSION -m "Release v$$VERSION" && \
-	git push origin v$$VERSION && \
-	uvx ghp-import -n -p -f docs -m "Update documentation for version $$VERSION"
+	git push origin v$$VERSION
 .PHONY: publish
