@@ -133,8 +133,12 @@ One-time setup, needed before the first release this way:
   Actions"; then under Environments, let `github-pages` deploy from tags matching `v*`.
 
 
-### License and copyright
+## Contact
+
+David Goldfarb, [deg@degel.com](mailto:deg@degel.com)
+
+## License and copyright
 
 This project is licensed under the [MIT License](LICENSE).
 
-Copyright &copy; 2024, Degel Software Ltd.
+Copyright &copy; 2024-2027, Degel Software Ltd.
