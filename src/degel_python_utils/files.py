@@ -1,9 +1,18 @@
 """Save a file completely or not at all.
 
-``Path.write_text`` empties the file before it writes, so a crash or a full disk leaves
-it cut short. :func:`atomic_write_text` and :func:`atomic_write_bytes` write a temporary
-file in the same folder and then rename it over the old one, which the filesystem does in
-one step: anyone who reads the file sees all of the old content or all of the new.
+```python
+from degel_python_utils import atomic_write_text
+
+atomic_write_text(path, text)
+atomic_write_text(path, text, mode=0o600)
+```
+
+`Path.write_text` empties the file before it writes, so a crash or a full disk leaves it
+cut short. These functions write a temporary file in the same folder and then rename it
+over the old one, which the filesystem does in one step: anyone who reads the file sees
+all of the old content or all of the new.
+
+A replaced file keeps its permissions, unless you give a `mode`.
 """
 
 import os
@@ -11,6 +20,12 @@ import secrets
 import stat
 from contextlib import suppress
 from pathlib import Path
+
+# In the order the documentation shows them.
+__all__ = [  # noqa: RUF022
+    "atomic_write_text",
+    "atomic_write_bytes",
+]
 
 
 def atomic_write_text(

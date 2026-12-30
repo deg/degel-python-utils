@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- The documentation site has a guide: a front page with a startup example, and a page for
+  each module that opens with how to use it
 - `register_env_var(..., default=...)`: an unset variable gives no warning, the startup
   banner shows its default marked `(default)`, and `get_env_var` returns it
 - `register_env_var(..., refuse={...})` stops the program at startup when the value is one

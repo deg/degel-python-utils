@@ -1,6 +1,9 @@
 PACKAGE_NAME := degel_python_utils
 SRC_DIR := src
 TESTS_DIR := tests
+# Every module, as degel_python_utils.log. pdoc must be given each one: the package's
+# __all__ does not list them, so it would document only the package.
+MODULES := $(subst /,.,$(patsubst $(SRC_DIR)/%.py,%,$(filter-out %/__init__.py,$(wildcard $(SRC_DIR)/$(PACKAGE_NAME)/*.py))))
 # The oldest and newest Python this library supports (pyproject.toml's requires-python).
 TEST_PYTHONS := 3.12 3.14
 
@@ -99,7 +102,7 @@ verify-all-committed:
 
 # Generate the API documentation into docs/ (Google-style docstrings)
 document:
-	uv run pdoc -d google -o docs $(SRC_DIR)/$(PACKAGE_NAME)
+	uv run pdoc -d google -t pdoc-template -o docs $(PACKAGE_NAME) $(MODULES)
 .PHONY: document
 
 

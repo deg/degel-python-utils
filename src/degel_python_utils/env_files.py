@@ -1,24 +1,49 @@
-"""Load layered ``.env`` files into the process environment.
+"""Load settings from several `.env` files, with clear rules about which one wins.
 
-For processes that run outside Docker, such as host scripts and tests. Inside a
-container, docker compose's ``env_file`` has already set the variables, and they win.
+Most applications call this through the registry, which then lists the files it read in
+the startup report:
 
-The rules:
+```python
+from pathlib import Path
 
-- The caller lists the files, **lowest precedence first**, and a later file overrides an
-  earlier one, as compose's ``env_file`` does. There is no default list: an order assumed
-  by the library is an order nobody checked, and the wrong one can quietly point an app at
-  the wrong database.
-- A variable already in the environment when the call starts is never overwritten. So
-  ``MONGODB_URI=<url> make ...`` points a host script elsewhere on purpose, and a file
-  inside an image never overrides what compose passed in.
-- ``${VAR}`` in a value resolves against the files loaded before it and the environment,
-  so a role file can name a URL kept in ``.env.secret``:
-  ``MONGODB_URI=${MONGODB_PROD_URI}``.
-- Values are parsed by python-dotenv as literal text: a ``#`` inside a value or a ``$``
-  not followed by ``{`` survives intact. This is why parsing happens here and not in a
-  Makefile (``-include`` would truncate at ``#``) or a shell (``set -a; . file`` would
-  expand ``$``).
+from degel_python_utils import find_project_root, the_app_env
+
+root = find_project_root(Path(__file__))
+the_app_env.load_env_files(root, (".env", ".env.secret", ".env.local"))
+```
+
+It is for processes that run outside Docker, such as scripts and tests. In a container,
+docker compose's `env_file` has already set the variables, and they win.
+
+# Which value wins
+
+1. **A variable already in the environment** is never overwritten. So
+   `DATABASE_URL=<url> make ...` points a script elsewhere on purpose, and a file inside an
+   image never overrides what compose passed in.
+2. **Then the last file listed that has it.** List the files lowest precedence first, as
+   for compose's `env_file`.
+
+There is no default list of files: the wrong order can quietly point an application at the
+wrong database, so each application states its own.
+
+# What a value may contain
+
+- `${VAR}` takes its value from the files loaded before it and the environment, so one
+  file can choose a URL that another keeps secret: `DATABASE_URL=${DATABASE_PROD_URL}`.
+- Everything else is literal text. A `#` inside a value, or a `$` not followed by `{`, is
+  kept. Reading the same file with make or a shell would change both.
+
+# Keep a setting out of the wrong file
+
+```python
+the_app_env.load_env_files(
+    root,
+    (".env", ".env.secret"),
+    forbidden={".env.secret": {"API_BASE_URL": "Put it in .env."}},
+)
+```
+
+If `.env.secret` sets `API_BASE_URL`, the program stops, showing that explanation.
 """
 
 import os
@@ -26,6 +51,14 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from dotenv import dotenv_values
+
+# In the order the documentation shows them.
+__all__ = [  # noqa: RUF022
+    "load_env_files",
+    "find_project_root",
+    "describe_source",
+    "MisplacedSettingError",
+]
 
 
 class MisplacedSettingError(SystemExit):

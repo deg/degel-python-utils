@@ -1,18 +1,66 @@
-"""A registry of the environment variables an application reads.
+"""The environment variables an application reads: checked, reported and looked up.
 
-Register each variable at startup. Then :meth:`AppEnv.show_env` logs every one of them
-with secrets masked, so the log shows what the process was actually given, or the default
-it falls back on, rather than what someone believes is in a file. And
-:meth:`AppEnv.get_env_var` refuses a name that was never registered, which catches typos.
+Register every variable once, at startup, on the shared registry
+`the_app_env`. A setting that is missing or wrong then stops the application at once, with
+a message that names it, and the log shows what the process was actually given rather than
+what someone believes is in a file.
 
-It replaces this library's 1.x ``appEnv``. The banner shows secrets as their ends and
-length, hides URL passwords, and lists the env files read.
+# Register each variable
 
-The registry's messages (warnings and the banner) go through the application's logging:
-a logger given to :meth:`AppEnv.set_logger`, or else this module's plain logger whenever the
-application has configured logging. Only when nothing would show them does the registry
-print to stdout itself, through :func:`~degel_python_utils.log.setup_logger`. Importing the
-module sets up no handler.
+```python
+from degel_python_utils import the_app_env
+
+the_app_env.register_env_var("DATABASE_URL", required=True)
+the_app_env.register_env_var("GEMINI_API_KEY", private=True)
+the_app_env.register_env_var("LOG_LEVEL", default="INFO")
+the_app_env.register_env_var(
+    "SESSION_KEY", private=True, required=True, refuse={"change-me"}
+)
+```
+
+- `required`: unset or empty, it stops the program.
+- `private`: it is a secret, so the report masks it.
+- `default`: what to use when it is unset.
+- `refuse`: values that stop the program, such as the sample in an example env file.
+
+With none of these, an unset variable gives a warning, and reads as None.
+
+# Report them
+
+`the_app_env.show_env()` logs every variable. A secret shows as its ends and length, and
+the password in a URL is hidden:
+
+```text
+DATABASE_URL    postgresql://app:****@db.example.com/main
+GEMINI_API_KEY  AQ…xy (53 chars)
+LOG_LEVEL       INFO (default)
+```
+
+`(not set)` and `(empty)` are different: a variable set to nothing is still set, and does
+not get its default.
+
+# Read a value
+
+```python
+url = the_app_env.get_env_var("DATABASE_URL")
+```
+
+A name that was never registered raises ValueError, which catches typos. In code that may
+run before startup, or in tests, use `get_env_var_or_default` instead.
+
+# Keep secrets out of messages
+
+`the_app_env.redact(text)` removes your registered secrets from a text, such as an error
+message from a service that repeats the key it was sent.
+
+**A secret under 16 characters is not removed**, because replacing a short string could
+mangle ordinary words. Use longer ones, and do not log text that may repeat a short one.
+
+# Where the messages go
+
+To the logger given to `set_logger`, or else through the logging the application has set
+up. If it has set up none, the registry prints to stdout itself. Importing this module
+sets up no handler.
 """
 
 import logging
@@ -26,13 +74,21 @@ from .env_files import describe_source, load_env_files
 from .log import setup_logger
 from .masking import mask_secret, mask_url_password, redact_secrets
 
+# In the order the documentation shows them.
+__all__ = [  # noqa: RUF022
+    "the_app_env",
+    "AppEnv",
+    "MissingSettingError",
+    "RefusedSettingError",
+]
+
 RULE = "=" * 64
 
 
 class MissingSettingError(SystemExit):
     """A variable registered as required is unset or empty.
 
-    A SystemExit, like :class:`~degel_python_utils.env_files.MisplacedSettingError`: raised
+    A SystemExit, like :class:`degel_python_utils.env_files.MisplacedSettingError`: raised
     at startup, it ends the program with its message alone, which names the variable and
     where it stands, rather than a traceback.
     """
@@ -76,6 +132,7 @@ class AppEnv:
     def __init__(self) -> None:
         """Start with nothing registered."""
         self.app_name = "App"
+        """The application's name in the startup banner. See :meth:`set_app_name`."""
         self._registered: dict[str, _RegisteredVar] = {}
         self.env_files_read: list[Path] | None = None
         """The files :meth:`load_env_files` read; None if it was never called."""
@@ -218,7 +275,10 @@ class AppEnv:
         return self.env_files_read
 
     def redact(self, text: str) -> str:
-        """Return *text* with every registered secret, and anything shaped like a key, removed.
+        """Return *text* with registered secrets, and anything shaped like a key, removed.
+
+        A secret under 16 characters is left in, unless it is shaped like a key: replacing a
+        short string could mangle ordinary words.
 
         Use it on text that may echo a secret, such as an upstream error message, before it
         reaches a log or a page.

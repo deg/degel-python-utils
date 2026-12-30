@@ -23,6 +23,10 @@ library: notes about one of them go in that project's own tracker.
   key pattern).
 - `web.py`: `safe_return_path`, `static_url`. Standard library only, no web framework.
 
+The docs site is built from the docstrings: the package's is the front page, and each
+module's is a usage guide that opens its page. Update the guide with the code. Each module's
+`__all__` sets the order its page shows, most useful first, so it is not sorted.
+
 Code that belongs to one application stays in that application; the library takes
 parameters instead.
 

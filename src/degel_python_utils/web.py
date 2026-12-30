@@ -1,12 +1,41 @@
-"""Helpers for web applications, using only the standard library.
+"""Helpers for web applications, with any framework.
 
-They take and return plain strings, so they work with any web framework.
+They take and return plain strings, and use only the standard library.
+
+# Send people back where they were going
+
+```python
+return RedirectResponse(safe_return_path(next_path), status_code=303)
+```
+
+After signing in, people should land on the page they wanted. That path comes from a link,
+so anyone can choose it. `safe_return_path` gives `/` in place of a path that could lead to
+another site.
+
+# Make browsers fetch a changed file
+
+```python
+from functools import partial
+
+templates.env.globals["static_url"] = partial(static_url, folder=STATIC)
+```
+
+In a template, `{{ static_url("site.css") }}` then gives `/static/site.css?v=<hash>`. The
+hash changes when the file's content does, so browsers fetch the new file at once and keep
+an unchanged one.
 """
 
 import hashlib
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote
+
+# In the order the documentation shows them.
+__all__ = [  # noqa: RUF022
+    "safe_return_path",
+    "static_url",
+    "MAX_RETURN_PATH",
+]
 
 MAX_RETURN_PATH = 2000
 """The longest path :func:`safe_return_path` accepts, unless told otherwise."""
@@ -50,10 +79,6 @@ def static_url(name: str, *, folder: Path, prefix: str = "/static") -> str:
 
     An edit shows without a restart: the file's modification time and size are looked up at
     each call, and its content is read again only when one of them has changed.
-
-    To use it in templates, fix the folder once::
-
-        templates.env.globals["static_url"] = partial(static_url, folder=STATIC)
 
     Args:
         name: The file's path under *folder*, with ``/`` between its parts. Special

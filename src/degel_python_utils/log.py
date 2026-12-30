@@ -1,10 +1,43 @@
-"""Logging with two extra levels and colorized console output.
+"""A logger that prints to stdout, in color, with two extra levels.
 
-Adds two levels between INFO and WARNING: MINOR, for light diagnostics, and MAJOR, for
-events worth noticing that are not warnings. Output is colorized when stdout is a
-terminal, or when the environment says the console can show color (for Docker and CI).
+```python
+from degel_python_utils import setup_logger
 
-It replaces this library's 1.x logger.
+logger = setup_logger(__name__)
+logger.info("Started %s", name)
+logger.major("Worth noticing, but not a warning")
+logger.minor("Light detail")
+```
+
+# Levels
+
+From quiet to loud: DEBUG, **MINOR**, INFO, **MAJOR**, WARNING, ERROR, CRITICAL. A logger
+starts at INFO, so MINOR lines are hidden until you lower the level, for one logger with
+`logger.setLevel(MINOR_LEVEL)` or for all of them with `set_global_log_level(MINOR_LEVEL)`.
+
+# Color
+
+Lines are colored when stdout is a terminal, when `FORCE_COLOR` is `1`, or when `TERM`
+names a color terminal, which helps in Docker and CI.
+
+# Other loggers
+
+Calling `setup_logger` again with the same name returns the same logger, without a second
+handler. It changes no other library's loggers. Its lines do not go on to the root logger,
+so a line is never printed twice when the application also sets up logging.
+
+# Testing with pytest
+
+pytest's `caplog` listens on the root logger, so it misses these loggers. In a test that
+checks the log, pass the lines on for the logger concerned, after `setup_logger` has made
+it:
+
+```python
+def test_warns(caplog, monkeypatch):
+    monkeypatch.setattr(logging.getLogger("myapp.jobs"), "propagate", True)
+    run_the_job()
+    assert "No jobs found" in caplog.text
+```
 """
 
 import logging
@@ -14,12 +47,27 @@ from typing import Any, cast
 
 import colorlog
 
+# In the order the documentation shows them.
+__all__ = [  # noqa: RUF022
+    "setup_logger",
+    "AppLogger",
+    "set_global_log_level",
+    "err_oneliner",
+    "MINOR_LEVEL",
+    "MAJOR_LEVEL",
+    "LOG_FORMAT",
+]
+
 # Every field here exists on a stock LogRecord, so an application can hand the same format
 # to other loggers (uvicorn's dictConfig, for one) without it failing on a missing field.
 LOG_FORMAT = "%(asctime)s - %(levelname)s - %(name)s - %(message)s"
+"""The format of each line, for giving an application's other loggers the same one."""
 
 MINOR_LEVEL = logging.INFO - 5
+"""Light diagnostics: between DEBUG and INFO."""
+
 MAJOR_LEVEL = logging.WARNING - 5
+"""Worth noticing, but not a warning: between INFO and WARNING."""
 
 logging.addLevelName(MINOR_LEVEL, "MINOR")
 logging.addLevelName(MAJOR_LEVEL, "MAJOR")

@@ -1,23 +1,48 @@
-"""Keep secrets out of logs: mask them for display, and redact them from free text.
+"""Keep secrets out of logs: mask one for display, or remove them from a text.
 
-Masking is for a value you know is secret, as in a startup banner: :func:`mask_secret`
-shows its first and last 2 characters and its length. That is enough to tell two keys
-apart (an AI Studio Gemini key of 53 characters starting ``AQ`` is not the ``AIza`` one
-of 39), and too little to help anyone guess one. Under 16 characters only the length is
-shown, since 4 characters would be much of the secret.
+# Show which secret is in use
 
-Redaction is for text that may contain a secret without saying so, such as an upstream
-error message that echoes the key it was sent. :func:`redact_secrets` removes the
-secrets it is given by their own value first, so a key in a format no pattern knows is
-still removed, and then anything shaped like a known API key. The value-first rule
-is there because Google's newer ``AQ.`` Gemini keys slipped past a pattern that knew
-only ``AIza``.
+```python
+mask_secret(key)          # AQ…xy (53 chars)
+mask_url_password(url)    # postgresql://app:****@db.example.com/main
+```
+
+The first and last 2 characters and the length are enough to tell two keys apart, and too
+little to help anyone guess one. Under 16 characters only the length is shown, since 4
+characters would be much of the secret.
+
+# Clean a text that may contain one
+
+```python
+logger.warning("Upstream said: %s", redact_secrets(message, [key]))
+```
+
+Use it on text you did not write, such as an error message from a service that repeats the
+key it was sent. It removes the secrets you give it by their own value, whatever their
+format, and then anything that looks like a Google, OpenAI or Anthropic key.
+
+**A secret under 16 characters is not removed**, because replacing a short string could
+mangle ordinary words.
+
+If your secrets are registered as private in :mod:`degel_python_utils.env`,
+`the_app_env.redact(message)` does this without a list.
 """
 
 import re
 from collections.abc import Iterable
 from typing import overload
 from urllib.parse import urlsplit, urlunsplit
+
+# In the order the documentation shows them.
+__all__ = [  # noqa: RUF022
+    "mask_secret",
+    "mask_url_password",
+    "redact_secrets",
+    "REDACTED",
+    "KEY_PATTERNS",
+    "SHOW",
+    "SHORT",
+]
 
 SHOW = 2
 """Characters of a secret shown at each end."""
@@ -27,6 +52,7 @@ SHORT = 16
 replacing a few characters would mangle ordinary words."""
 
 REDACTED = "[REDACTED]"
+"""What replaces a secret that was removed."""
 
 # Prefixes distinctive enough that the length floors make a false match on prose unlikely.
 # Azure OpenAI keys are deliberately absent: prefix-less hex, indistinguishable from ids
@@ -36,6 +62,7 @@ KEY_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"AQ\.[0-9A-Za-z_\-.]{30,}"),  # Google AI Studio, current format (53)
     re.compile(r"sk-[A-Za-z0-9_\-]{20,}"),  # OpenAI and Anthropic
 )
+"""The shapes of known API keys, which :func:`redact_secrets` removes from any text."""
 
 
 def mask_secret(value: str) -> str:

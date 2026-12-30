@@ -78,7 +78,7 @@ class TestSetupLogger:
     def test_does_not_propagate_to_root(self, logger_name: str) -> None:
         assert setup_logger(logger_name).propagate is False
 
-    def test_caplog_sees_its_lines_the_way_the_readme_says(
+    def test_caplog_sees_its_lines_the_way_the_docs_say(
         self, logger_name: str, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         logger = setup_logger(logger_name)

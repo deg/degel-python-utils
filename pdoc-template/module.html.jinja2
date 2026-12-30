@@ -1,0 +1,52 @@
+{# Changes to pdoc's own page template, used by `make document`.
+
+The package's page is the guide's front page: it shows the package docstring alone. The
+names it re-exports are documented on their own modules' pages, not again here. pdoc links
+such a name to the package's page all the same, so `content` sends those links to the page
+of the module that defines it. #}
+{% extends "default/module.html.jinja2" %}
+{# Every page's sidebar lists the modules, so that each page can be reached from any other. #}
+{% block nav_index %}
+    {% set package_name = module.modulename.split(".")[0] %}
+    <h2>Modules</h2>
+    <ul>
+        {% for name in all_modules | sort if name != package_name %}
+            {% set short = name.split(".")[-1] %}
+            <li>
+                <a href="{{ package_name ~ "/" if module.is_package }}{{ short }}.html">
+                    {%- if name == module.modulename %}<strong>{{ short }}</strong>{% else %}{{ short }}{% endif -%}
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+    {{ super() }}
+{% endblock %}
+{% block nav_members %}{% if not module.is_package %}{{ super() }}{% endif %}{% endblock %}
+{% block module_contents %}{% if not module.is_package %}{{ super() }}{% endif %}{% endblock %}
+{% block content %}
+    {% set package_name = module.modulename.split(".")[0] %}
+    {% set here = "" if module.is_package else "../" ~ package_name ~ ".html" %}
+    {% set folder = package_name ~ "/" if module.is_package else "" %}
+    {% set page = namespace(html=super()) %}
+    {# pdoc also renders this template with no module, to build the search index. #}
+    {% set members = all_modules[package_name].members if package_name in all_modules else {} %}
+    {% for name, member in members.items() %}
+        {% set target = folder ~ member.taken_from[0].split(".")[-1] ~ ".html#" ~ name %}
+        {% for link in ['href="' ~ here ~ "#" ~ name ~ '"', 'href="./' ~ here ~ "#" ~ name ~ '"'] %}
+            {% set page.html = page.html | replace(link | safe, ('href="' ~ target ~ '"') | safe) %}
+        {% endfor %}
+    {% endfor %}
+    {{ page.html | safe }}
+{% endblock %}
+{# pdoc reads a name that starts with a dot as a relative import, so it would show the file
+name ".env" as "degel_python_utils.env", even in example code. Writing that dot as an HTML
+entity hides it from pdoc, and browsers show and copy a plain dot. #}
+{% macro docstring(var) %}
+    {% if var.docstring %}
+        {% set package_name = module.modulename.split(".")[0] %}
+        {% set text = var.docstring | to_markdown | to_html | safe
+            | replace(".env" | safe, "&#46;env" | safe)
+            | replace((package_name ~ "&#46;env") | safe, (package_name ~ ".env") | safe) %}
+        <div class="docstring">{{ text | linkify(namespace=var.qualname, shorten=False) }}</div>
+    {% endif %}
+{% endmacro %}
