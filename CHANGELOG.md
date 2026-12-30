@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Releases carry PEP 740 build provenance on PyPI, showing each file was built by this
+  repository's release workflow
+
 ## [v2.0.0] - 2026-12-30
 
 A clean break from 1.x. Projects on 1.x should stay there.
