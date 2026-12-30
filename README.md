@@ -40,6 +40,29 @@ the_app_env.show_env()
 Version 2 needs Python 3.12 or later. It is a clean break from 1.x: projects written
 against 1.x should stay on it (`degel-python-utils<2`).
 
+### For coding agents
+
+An agent will not think to look here before it writes a helper of its own. When you add
+this library to a project, also paste this block into the project's `CLAUDE.md` or
+`AGENTS.md`:
+
+```markdown
+## Shared helpers: degel-python-utils
+
+Before writing any of these yourself, use `degel_python_utils`:
+
+- reading, checking or reporting environment variables: `the_app_env`
+- loading `.env` files: `the_app_env.load_env_files`
+- setting up a logger: `setup_logger`
+- showing or logging something that may contain a secret: `mask_secret`, `redact_secrets`
+- saving a file that must not be left half-written: `atomic_write_text`
+- redirecting to a path that came from a request: `safe_return_path`
+- linking to static files: `static_url`
+
+Read the module's guide first: `uv run python -c "import degel_python_utils.env as m; help(m)"`
+(also `env_files`, `log`, `masking`, `files`, `web`).
+```
+
 ## Developing degel-python-utils
 
 You need [uv](https://docs.astral.sh/uv/).
