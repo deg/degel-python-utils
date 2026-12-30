@@ -1,6 +1,6 @@
 # Changelog
 
-## [v2.0.0] - unreleased
+## [v2.0.0] - 2026-12-30
 
 A clean break from 1.x. Projects on 1.x should stay there.
 
