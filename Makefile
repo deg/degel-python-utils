@@ -86,8 +86,11 @@ verify-changelog:
 
 
 # Verify no uncommitted changes
+# (Refresh the index first: diff-index trusts its cached file timestamps, so a file that
+# was only touched, not changed, would otherwise count as uncommitted.)
 verify-all-committed:
-	@if ! git diff-index --quiet HEAD --; then \
+	@git update-index -q --refresh; \
+	if ! git diff-index --quiet HEAD --; then \
 		echo "There are uncommitted changes in the working directory"; \
 		exit 1; \
 	fi
