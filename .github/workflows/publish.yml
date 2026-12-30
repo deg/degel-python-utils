@@ -73,9 +73,11 @@ jobs:
         with:
           name: dist
           path: dist/
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+      # PyPA's own upload action, rather than uv publish: with trusted publishing it also
+      # signs and uploads PEP 740 attestations, so anyone can verify on PyPI that each file
+      # was built by this workflow in this repository.
       - name: Upload
-        run: uv publish --trusted-publishing always
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
 
   docs:
     name: Publish the API docs
