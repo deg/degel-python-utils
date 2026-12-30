@@ -1,4 +1,4 @@
-"""Degel Python Utilities: logging, environment and file helpers shared by David's projects.
+"""Degel Python Utilities: logging, environment, file and web helpers shared by David's projects.
 
 - :mod:`~degel_python_utils.log`: a logger with MINOR and MAJOR levels and color output.
 - :mod:`~degel_python_utils.env`: a registry of the environment variables an application
@@ -6,6 +6,7 @@
 - :mod:`~degel_python_utils.env_files`: layered ``.env`` file loading.
 - :mod:`~degel_python_utils.files`: saving a file completely or not at all.
 - :mod:`~degel_python_utils.masking`: masking and redaction of secrets.
+- :mod:`~degel_python_utils.web`: checking a return path.
 """
 
 from .env import AppEnv, MissingSettingError, RefusedSettingError, the_app_env
@@ -21,6 +22,7 @@ from .log import (
     setup_logger,
 )
 from .masking import mask_secret, mask_url_password, redact_secrets
+from .web import safe_return_path
 
 __all__ = [
     "LOG_FORMAT",
@@ -40,6 +42,7 @@ __all__ = [
     "mask_secret",
     "mask_url_password",
     "redact_secrets",
+    "safe_return_path",
     "set_global_log_level",
     "setup_logger",
     "the_app_env",

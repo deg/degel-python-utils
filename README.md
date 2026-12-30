@@ -68,6 +68,15 @@ atomic_write_text(path, text, mode=0o600)   # by default, the old file's permiss
 
 `atomic_write_bytes` does the same for bytes.
 
+### Web applications
+
+```python
+from degel_python_utils import safe_return_path
+
+# After signing in: the page they wanted, or "/" if the path leads to another site
+return RedirectResponse(safe_return_path(next_path), status_code=303)
+```
+
 ## Developing degel-python-utils
 
 You need [uv](https://docs.astral.sh/uv/).

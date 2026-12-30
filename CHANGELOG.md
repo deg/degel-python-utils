@@ -9,6 +9,8 @@
 - The startup banner shows a variable set to the empty string as `(empty)`, not `(not set)`
 - `atomic_write_text` and `atomic_write_bytes` save a file completely or not at all, so
   that a crash or a full disk cannot leave it cut short
+- `safe_return_path` returns a path to send someone back to, as after signing in, or `/`
+  if it could lead to another site (an open redirect)
 - Releases carry PEP 740 build provenance on PyPI, showing each file was built by this
   repository's release workflow
 
