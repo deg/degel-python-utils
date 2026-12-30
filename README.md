@@ -30,6 +30,17 @@ Lines go to stdout, in color when the console can show it (a TTY, `FORCE_COLOR=1
 color `TERM`). Calling `setup_logger` again for the same name returns the same logger
 without a second handler.
 
+These loggers do not pass their lines on to the root logger, so that a line is never printed
+twice. pytest's `caplog` listens on the root logger, so it misses them. In a test that checks
+the log, turn that back on for the logger concerned, after `setup_logger` has made it:
+
+```python
+def test_warns(caplog, monkeypatch):
+    monkeypatch.setattr(logging.getLogger("myapp.jobs"), "propagate", True)
+    run_the_job()
+    assert "No jobs found" in caplog.text
+```
+
 ### Environment variables
 
 ```python
