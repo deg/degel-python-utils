@@ -1,8 +1,12 @@
 """Tests for degel_python_utils.web."""
 
+import hashlib
+import os
+from pathlib import Path
+
 import pytest
 
-from degel_python_utils.web import MAX_RETURN_PATH, safe_return_path
+from degel_python_utils.web import MAX_RETURN_PATH, safe_return_path, static_url
 
 
 class TestSafeReturnPath:
@@ -54,3 +58,59 @@ class TestSafeReturnPath:
     def test_the_limit_can_be_changed(self) -> None:
         assert safe_return_path("/abc", max_length=4) == "/abc"
         assert safe_return_path("/abcd", max_length=4) == "/"
+
+
+@pytest.fixture
+def folder(tmp_path: Path) -> Path:
+    (tmp_path / "css").mkdir()
+    (tmp_path / "css" / "site.css").write_text("body {}")
+    return tmp_path
+
+
+class TestStaticUrl:
+    def test_the_link_carries_a_hash_of_the_content(self, folder: Path) -> None:
+        version = hashlib.sha256(b"body {}").hexdigest()[:12]
+        assert static_url("css/site.css", folder=folder) == f"/static/css/site.css?v={version}"
+
+    def test_an_edit_changes_the_link_without_a_restart(self, folder: Path) -> None:
+        """Same length, so only the modification time shows the change."""
+        path = folder / "css" / "site.css"
+        before = static_url("css/site.css", folder=folder)
+        path.write_text("body []")
+        os.utime(path, ns=(0, path.stat().st_mtime_ns + 1))
+        assert static_url("css/site.css", folder=folder) != before
+
+    def test_touching_the_file_keeps_the_link(self, folder: Path) -> None:
+        """Unlike a version made from the modification time, as after a new checkout."""
+        before = static_url("css/site.css", folder=folder)
+        os.utime(folder / "css" / "site.css", ns=(0, 0))
+        assert static_url("css/site.css", folder=folder) == before
+
+    def test_an_unchanged_file_is_read_once(
+        self, folder: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        first = static_url("css/site.css", folder=folder)
+
+        def fail(_path: Path) -> bytes:
+            raise AssertionError("read again")
+
+        monkeypatch.setattr(Path, "read_bytes", fail)
+        assert static_url("css/site.css", folder=folder) == first
+
+    @pytest.mark.parametrize("name", ["missing.css", "css"])
+    def test_a_missing_file_or_a_folder_gives_a_plain_link(self, folder: Path, name: str) -> None:
+        assert static_url(name, folder=folder) == f"/static/{name}"
+
+    def test_a_file_that_appears_later_gets_a_version(self, folder: Path) -> None:
+        assert static_url("new.js", folder=folder) == "/static/new.js"
+        (folder / "new.js").write_text("1")
+        assert static_url("new.js", folder=folder).startswith("/static/new.js?v=")
+
+    @pytest.mark.parametrize("prefix", ["/assets", "/assets/"])
+    def test_the_prefix_can_be_changed(self, folder: Path, prefix: str) -> None:
+        url = static_url("css/site.css", folder=folder, prefix=prefix)
+        assert url.startswith("/assets/css/site.css?v=")
+
+    def test_a_name_is_quoted(self, folder: Path) -> None:
+        (folder / "a #1?.png").write_bytes(b"x")
+        assert static_url("a #1?.png", folder=folder).startswith("/static/a%20%231%3F.png?v=")

@@ -71,10 +71,15 @@ atomic_write_text(path, text, mode=0o600)   # by default, the old file's permiss
 ### Web applications
 
 ```python
-from degel_python_utils import safe_return_path
+from functools import partial
+from degel_python_utils import safe_return_path, static_url
 
 # After signing in: the page they wanted, or "/" if the path leads to another site
 return RedirectResponse(safe_return_path(next_path), status_code=303)
+
+# In templates, {{ static_url("site.css") }} gives /static/site.css?v=<hash of its content>,
+# so browsers fetch a changed file at once
+templates.env.globals["static_url"] = partial(static_url, folder=STATIC_FOLDER)
 ```
 
 ## Developing degel-python-utils

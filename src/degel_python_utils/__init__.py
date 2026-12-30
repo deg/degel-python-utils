@@ -6,7 +6,7 @@
 - :mod:`~degel_python_utils.env_files`: layered ``.env`` file loading.
 - :mod:`~degel_python_utils.files`: saving a file completely or not at all.
 - :mod:`~degel_python_utils.masking`: masking and redaction of secrets.
-- :mod:`~degel_python_utils.web`: checking a return path.
+- :mod:`~degel_python_utils.web`: checking a return path, and links to static files.
 """
 
 from .env import AppEnv, MissingSettingError, RefusedSettingError, the_app_env
@@ -22,7 +22,7 @@ from .log import (
     setup_logger,
 )
 from .masking import mask_secret, mask_url_password, redact_secrets
-from .web import safe_return_path
+from .web import safe_return_path, static_url
 
 __all__ = [
     "LOG_FORMAT",
@@ -45,5 +45,6 @@ __all__ = [
     "safe_return_path",
     "set_global_log_level",
     "setup_logger",
+    "static_url",
     "the_app_env",
 ]

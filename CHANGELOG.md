@@ -11,6 +11,8 @@
   that a crash or a full disk cannot leave it cut short
 - `safe_return_path` returns a path to send someone back to, as after signing in, or `/`
   if it could lead to another site (an open redirect)
+- `static_url` builds a link to a static file with a hash of its content, so that browsers
+  fetch a changed file at once
 - Releases carry PEP 740 build provenance on PyPI, showing each file was built by this
   repository's release workflow
 
