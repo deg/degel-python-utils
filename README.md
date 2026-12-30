@@ -42,6 +42,10 @@ the_app_env.set_app_name("myapp")
 the_app_env.set_logger(logger)                   # optional: banner and warnings go here
 the_app_env.register_env_var("DATABASE_URL", required=True)  # unset: stop now, saying so
 the_app_env.register_env_var("GEMINI_API_KEY", private=True)
+the_app_env.register_env_var("LOG_LEVEL", default="INFO")    # shown as "INFO (default)"
+the_app_env.register_env_var(                                # the sample value: stop now
+    "SESSION_KEY", private=True, required=True, refuse={"change-me"}
+)
 the_app_env.show_env()       # logs every variable; secrets as "AQ…xy (53 chars)"
 
 url = the_app_env.get_env_var("DATABASE_URL")     # raises on an unregistered name

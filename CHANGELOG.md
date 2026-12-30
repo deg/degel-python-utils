@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- `register_env_var(..., default=...)`: an unset variable gives no warning, the startup
+  banner shows its default marked `(default)`, and `get_env_var` returns it
+- `register_env_var(..., refuse={...})` stops the program at startup when the value is one
+  of those given, such as the sample key in an example env file (`RefusedSettingError`)
+- The startup banner shows a variable set to the empty string as `(empty)`, not `(not set)`
 - Releases carry PEP 740 build provenance on PyPI, showing each file was built by this
   repository's release workflow
 

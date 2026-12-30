@@ -1,9 +1,9 @@
 """A registry of the environment variables an application reads.
 
 Register each variable at startup. Then :meth:`AppEnv.show_env` logs every one of them
-with secrets masked, so the log shows what the process was actually given rather than
-what someone believes is in a file, and :meth:`AppEnv.get_env_var` refuses a name that
-was never registered, which catches typos.
+with secrets masked, so the log shows what the process was actually given, or the default
+it falls back on, rather than what someone believes is in a file. And
+:meth:`AppEnv.get_env_var` refuses a name that was never registered, which catches typos.
 
 It replaces this library's 1.x ``appEnv``. The banner shows secrets as their ends and
 length, hides URL passwords, and lists the env files read.
@@ -17,7 +17,7 @@ module sets up no handler.
 
 import logging
 import os
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -38,10 +38,36 @@ class MissingSettingError(SystemExit):
     """
 
 
+class RefusedSettingError(SystemExit):
+    """A variable has a value its registration refuses, such as a published sample.
+
+    A SystemExit, like :class:`MissingSettingError`. The message names the variable and
+    never shows the value.
+    """
+
+
 @dataclass(frozen=True, slots=True)
 class _RegisteredVar:
     name: str
     private: bool
+    default: str | None
+
+    def value(self) -> str | None:
+        """The value in use: the environment's, even if empty, or else the default."""
+        return os.environ.get(self.name, self.default)
+
+    def shown(self) -> str:
+        """The value in use as the banner shows it, with secrets masked."""
+        value = self.value()
+        if value is None:
+            return "(not set)"
+        if not value:
+            text = "(empty)"
+        elif self.private:
+            text = mask_secret(value)
+        else:
+            text = mask_url_password(value)
+        return text if self.name in os.environ else f"{text} (default)"
 
 
 class AppEnv:
@@ -74,11 +100,20 @@ class AppEnv:
         """Name the application in the startup banner."""
         self.app_name = app_name
 
-    def register_env_var(self, var: str, private: bool = False, required: bool = False) -> None:
+    def register_env_var(
+        self,
+        var: str,
+        private: bool = False,
+        required: bool = False,
+        *,
+        default: str | None = None,
+        refuse: Collection[str] = (),
+    ) -> None:
         """Register a variable the application reads, warning if it is not set.
 
-        A missing variable that is not required is still registered: the banner shows it
-        as not set, and :meth:`get_env_var` returns None for it.
+        A missing variable that is not required is still registered. With a *default*,
+        there is no warning, and the banner shows the default, marked as one. Without, the
+        banner shows it as not set, and :meth:`get_env_var` returns None for it.
 
         Args:
             var: The variable's name in the environment.
@@ -86,26 +121,59 @@ class AppEnv:
                 :meth:`redact`.
             required: Whether the application cannot run without it. Unset or empty, it
                 stops the program here, at startup, rather than wherever it is first read.
+            default: The value the application uses when the variable is unset. A variable
+                set to the empty string is set: it stays empty.
+            refuse: Values that must not be used, compared exactly, such as the sample
+                session key in an example env file, which anyone can read. The default is
+                checked too. An unset variable with no default passes; add *required* to
+                stop on that as well. When the check depends on a condition, pass the
+                values only when it holds: ``refuse=SAMPLES if login_on else ()``.
 
         Raises:
             MissingSettingError: *required* is true and the variable is unset or empty.
+            RefusedSettingError: The value in use is one of *refuse*.
+            ValueError: *required* is true and there is a *default*, which contradict.
+            TypeError: *refuse* is a single string rather than a collection of them.
         """
+        if required and default is not None:
+            msg = f"{var} cannot be both required and have a default"
+            raise ValueError(msg)
+        if isinstance(refuse, str):
+            # A str is a Collection[str], so type checkers allow it, but `in` would then
+            # match any part of it.
+            msg = f"refuse for {var} must be a collection of strings, not one string"
+            raise TypeError(msg)
+        registered = _RegisteredVar(var, private, default)
         if required and not os.environ.get(var):
             raise MissingSettingError(self._missing_message(var))
-        if var not in os.environ:
+        if registered.value() in refuse:
+            raise RefusedSettingError(self._refused_message(var))
+        if registered.value() is None:
             self._log().warning("Environment variable %s not found.", var)
-        self._registered[var] = _RegisteredVar(var, private)
+        self._registered[var] = registered
 
     def _missing_message(self, var: str) -> str:
         if self._env_files_searched is None:
             return f"\nerror: {var} is required but not set.\n"
         root, files = self._env_files_searched
         where = describe_source(var, root, files)
+        return f"\nerror: {var} is required but {where}.\n{self._searched_line()}"
+
+    def _refused_message(self, var: str) -> str:
+        return (
+            f"\nerror: {var} has a value that must not be used, such as a published sample.\n"
+            f"       Set it to a value of your own.\n{self._searched_line()}"
+        )
+
+    def _searched_line(self) -> str:
+        if self._env_files_searched is None:
+            return ""
+        root, files = self._env_files_searched
         searched = ", ".join(str(root / name) for name in files)
-        return f"\nerror: {var} is required but {where}.\n       Env files searched: {searched}\n"
+        return f"       Env files searched: {searched}\n"
 
     def get_env_var(self, var: str) -> str | None:
-        """Return a registered variable's value, or None if it is not set.
+        """Return a registered variable's value, else its registered default, else None.
 
         Raises:
             ValueError: *var* was never registered.
@@ -113,7 +181,7 @@ class AppEnv:
         if var not in self._registered:
             msg = f"{var} is not a registered environment variable"
             raise ValueError(msg)
-        return os.environ.get(var)
+        return self._registered[var].value()
 
     def get_env_var_or_default(self, var: str, default: str) -> str:
         """Return a variable's value, or *default* if it is not set. Never raises.
@@ -123,6 +191,9 @@ class AppEnv:
         the environment rather than going straight to the default, so a variable that is
         set is never silently ignored because someone forgot to register it. The cost is
         no typo protection; prefer :meth:`get_env_var` where registration has run.
+
+        *default* wins over one given to :meth:`register_env_var`, so that the answer is the
+        same before and after registration.
 
         An empty value is returned as is, not replaced by *default*: callers decide
         whether empty means unset.
@@ -152,7 +223,7 @@ class AppEnv:
         Use it on text that may echo a secret, such as an upstream error message, before it
         reaches a log or a page.
         """
-        secrets = [os.environ.get(var.name, "") for var in self._registered.values() if var.private]
+        secrets = [var.value() or "" for var in self._registered.values() if var.private]
         return redact_secrets(text, secrets)
 
     def get_startup_lines(self) -> list[str]:
@@ -161,12 +232,7 @@ class AppEnv:
         lines = [RULE, f"{self.app_name} environment at {now}"]
         width = max((len(name) for name in self._registered), default=0) + 2
         for var in self._registered.values():
-            value = os.environ.get(var.name, "")
-            if var.private:
-                shown = mask_secret(value)
-            else:
-                shown = mask_url_password(value) if value else "(not set)"
-            lines.append(f"  {var.name:<{width}}{shown}")
+            lines.append(f"  {var.name:<{width}}{var.shown()}")
         if self.env_files_read is not None:
             files = ", ".join(str(path) for path in self.env_files_read) or "none found"
             lines.append(f"  Env files read: {files}")

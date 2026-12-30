@@ -7,7 +7,7 @@
 - :mod:`~degel_python_utils.masking`: masking and redaction of secrets.
 """
 
-from .env import AppEnv, MissingSettingError, the_app_env
+from .env import AppEnv, MissingSettingError, RefusedSettingError, the_app_env
 from .env_files import MisplacedSettingError, describe_source, find_project_root, load_env_files
 from .log import (
     LOG_FORMAT,
@@ -28,6 +28,7 @@ __all__ = [
     "AppLogger",
     "MisplacedSettingError",
     "MissingSettingError",
+    "RefusedSettingError",
     "describe_source",
     "err_oneliner",
     "find_project_root",

@@ -12,12 +12,13 @@ from pathlib import Path
 
 import pytest
 
-from degel_python_utils.env import AppEnv, MissingSettingError, the_app_env
+from degel_python_utils.env import AppEnv, MissingSettingError, RefusedSettingError, the_app_env
 from degel_python_utils.masking import REDACTED
 
 NEW_GEMINI_KEY = "AQ.not-a-real-gemini-key-but-fifty-three-chars-long-xy"
 UNKNOWN_SHAPE_KEY = "zz9-plural-z-alpha-not-a-known-key-shape"
 URL_PASSWORD = "hunter2-very-secret"  # noqa: S105 (invented)
+SAMPLE_KEY = "sample-session-key-change-me"
 
 
 @pytest.fixture
@@ -99,7 +100,106 @@ class TestRequired:
         assert issubclass(MissingSettingError, SystemExit)
 
 
+class TestDefault:
+    def test_an_unset_variable_uses_its_default_without_a_warning(
+        self, env: AppEnv, env_log: pytest.LogCaptureFixture
+    ) -> None:
+        env.register_env_var("DPU_MISSING", default="fallback")
+        assert env_log.records == []
+        assert env.get_env_var("DPU_MISSING") == "fallback"
+        assert _line(env, "DPU_MISSING").split()[1:] == ["fallback", "(default)"]
+
+    def test_a_set_value_wins_and_is_not_marked(
+        self, env: AppEnv, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("DPU_PLAIN", "actual")
+        env.register_env_var("DPU_PLAIN", default="fallback")
+        assert env.get_env_var("DPU_PLAIN") == "actual"
+        assert _line(env, "DPU_PLAIN").split()[1:] == ["actual"]
+
+    @pytest.mark.parametrize("private", [False, True])
+    def test_an_empty_value_stays_empty(
+        self, env: AppEnv, monkeypatch: pytest.MonkeyPatch, private: bool
+    ) -> None:
+        monkeypatch.setenv("DPU_EMPTY", "")
+        env.register_env_var("DPU_EMPTY", private=private, default="fallback")
+        assert env.get_env_var("DPU_EMPTY") == ""
+        assert _line(env, "DPU_EMPTY").split()[1:] == ["(empty)"]
+
+    def test_the_default_may_be_empty(self, env: AppEnv, env_log: pytest.LogCaptureFixture) -> None:
+        env.register_env_var("DPU_MISSING", default="")
+        assert env_log.records == []
+        assert env.get_env_var("DPU_MISSING") == ""
+        assert _line(env, "DPU_MISSING").split()[1:] == ["(empty)", "(default)"]
+
+    def test_a_private_default_is_masked_and_redacted(self, env: AppEnv) -> None:
+        env.register_env_var("DPU_SECRET", private=True, default=UNKNOWN_SHAPE_KEY)
+        assert _line(env, "DPU_SECRET").endswith("zz…pe (40 chars) (default)")
+        assert env.redact(f"rejected key {UNKNOWN_SHAPE_KEY}") == f"rejected key {REDACTED}"
+
+    def test_a_url_password_in_a_default_is_hidden(self, env: AppEnv) -> None:
+        env.register_env_var("DPU_URL", default=f"https://me:{URL_PASSWORD}@example.invalid/")
+        assert _line(env, "DPU_URL").endswith("https://me:****@example.invalid/ (default)")
+
+    @pytest.mark.parametrize("default", ["fallback", ""])
+    def test_required_with_a_default_is_a_mistake(self, env: AppEnv, default: str) -> None:
+        with pytest.raises(ValueError, match="both required and have a default"):
+            env.register_env_var("DPU_PLAIN", required=True, default=default)
+
+
+class TestRefuse:
+    def test_a_sample_value_stops_the_program_without_showing_it(
+        self, env: AppEnv, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("DPU_SECRET", SAMPLE_KEY)
+        with pytest.raises(RefusedSettingError, match="DPU_SECRET") as excinfo:
+            env.register_env_var("DPU_SECRET", private=True, refuse={"other", SAMPLE_KEY})
+        assert SAMPLE_KEY not in str(excinfo.value)
+
+    def test_the_message_names_the_env_files(
+        self, env: AppEnv, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("DPU_SECRET", "placeholder")  # so that the loaded value is undone
+        monkeypatch.delenv("DPU_SECRET")
+        (tmp_path / ".env").write_text(f"DPU_SECRET={SAMPLE_KEY}\n")
+        env.load_env_files(tmp_path, (".env",))
+        with pytest.raises(RefusedSettingError) as excinfo:
+            env.register_env_var("DPU_SECRET", refuse=[SAMPLE_KEY])
+        assert str(tmp_path / ".env") in str(excinfo.value)
+        assert SAMPLE_KEY not in str(excinfo.value)
+
+    def test_a_refused_default_stops_the_program(self, env: AppEnv) -> None:
+        with pytest.raises(RefusedSettingError) as excinfo:
+            env.register_env_var("DPU_SECRET", default=SAMPLE_KEY, refuse={SAMPLE_KEY})
+        assert SAMPLE_KEY not in str(excinfo.value)
+
+    def test_only_an_exact_match_is_refused(
+        self, env: AppEnv, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setenv("DPU_SECRET", f"{SAMPLE_KEY}-2")
+        env.register_env_var("DPU_SECRET", refuse={SAMPLE_KEY})
+        assert env.get_env_var("DPU_SECRET") == f"{SAMPLE_KEY}-2"
+
+    def test_an_unset_variable_passes_unless_required(self, env: AppEnv) -> None:
+        env.register_env_var("DPU_MISSING", refuse={SAMPLE_KEY})
+        assert env.get_env_var("DPU_MISSING") is None
+        with pytest.raises(MissingSettingError):
+            env.register_env_var("DPU_MISSING", required=True, refuse={SAMPLE_KEY})
+
+    def test_one_string_is_a_mistake(self, env: AppEnv) -> None:
+        """Every part of the string would match, the empty value included."""
+        with pytest.raises(TypeError, match="not one string"):
+            env.register_env_var("DPU_SECRET", refuse=SAMPLE_KEY)
+
+    def test_it_is_a_clean_exit_not_a_crash(self) -> None:
+        assert issubclass(RefusedSettingError, SystemExit)
+
+
 class TestOrDefault:
+    def test_its_own_default_wins_over_the_registered_one(self, env: AppEnv) -> None:
+        env.register_env_var("DPU_MISSING", default="registered")
+        assert env.get_env_var_or_default("DPU_MISSING", "fallback") == "fallback"
+
     def test_returns_the_value_when_registered(
         self, env: AppEnv, monkeypatch: pytest.MonkeyPatch
     ) -> None:
