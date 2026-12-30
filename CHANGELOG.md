@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [v2.1.0] - 2026-12-30
 
 - The documentation site has a guide: a front page with a startup example, and a page for
   each module that opens with how to use it
