@@ -57,6 +57,17 @@ earlier one, a variable already in the environment is never overwritten, and `${
 in a value resolves against the files before it. `forbidden=` refuses a setting in a
 file where it does not belong.
 
+### Files
+
+```python
+from degel_python_utils import atomic_write_text
+
+atomic_write_text(path, text)               # all of it, or the old file untouched
+atomic_write_text(path, text, mode=0o600)   # by default, the old file's permissions
+```
+
+`atomic_write_bytes` does the same for bytes.
+
 ## Developing degel-python-utils
 
 You need [uv](https://docs.astral.sh/uv/).

@@ -18,6 +18,7 @@ library: notes about one of them go in that project's own tracker.
 - `env_files.py`: layered `.env` loading. The file list is lowest precedence first and has
   no default, on purpose: applications load different files, and a hidden order can
   point an app at the wrong database.
+- `files.py`: `atomic_write_text` and `atomic_write_bytes`.
 - `masking.py`: `mask_secret`, `mask_url_password`, `redact_secrets` (by value, then by
   key pattern).
 
