@@ -14,6 +14,10 @@
 - The guides are corrected: which `.env` values need quotes, which loggers
   `set_global_log_level` changes, when an unset variable gives a warning, and which names
   can be imported from the package itself
+- The README's block for coding agents names topics rather than functions, so that a pasted
+  copy does not go stale. Replace yours: the old one recommended `redact_secrets` without
+  saying that it must be given your secrets. The package overview now recommends
+  `the_app_env.redact`
 
 ## [v2.1.0] - 2026-12-30
 

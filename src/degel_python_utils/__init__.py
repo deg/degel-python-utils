@@ -43,6 +43,9 @@ Each module has a page of its own, with a guide and then the reference: click it
 below or in the sidebar. Every function and class can be imported from `degel_python_utils`
 itself. A few constants, such as `KEY_PATTERNS`, are only in their module.
 
+To read a module's guide without a browser:
+`uv run python -c "import degel_python_utils.env as m; help(m)"`.
+
 ## Settings
 
 - :mod:`degel_python_utils.env`: `the_app_env`, the list of environment variables your
@@ -57,8 +60,12 @@ itself. A few constants, such as `KEY_PATTERNS`, are only in their module.
 
 ## Secrets
 
+- `the_app_env.redact`, in :mod:`degel_python_utils.env`, to clean text that may contain a
+  secret, such as an error message from a service. It removes the secrets you registered as
+  private, if they have 16 characters or more, and anything shaped like a known API key.
 - :mod:`degel_python_utils.masking`: `mask_secret` to show which key is in use without
-  giving it away, and `redact_secrets` to clean text that may contain one.
+  giving it away, and `redact_secrets` to clean text when your secrets are not registered.
+  Pass them to it: given only the text, it removes nothing but the known key shapes.
 
 ## Files
 

@@ -49,18 +49,23 @@ this library to a project, also paste this block into the project's `CLAUDE.md` 
 ```markdown
 ## Shared helpers: degel-python-utils
 
-Before writing any of these yourself, use `degel_python_utils`:
+Before writing a general-purpose helper (environment settings and .env files, logging,
+hiding secrets, safe file writes, web links and redirects, or anything else another project
+could want), check whether `degel_python_utils` has it. Its overview, for the version
+installed here: `uv run python -c "import degel_python_utils as m; help(m)"`
+```
 
-- reading, checking or reporting environment variables: `the_app_env`
-- loading `.env` files: `the_app_env.load_env_files`
-- setting up a logger: `setup_logger`
-- showing or logging something that may contain a secret: `mask_secret`, `redact_secrets`
-- saving a file that must not be left half-written: `atomic_write_text`
-- redirecting to a path that came from a request: `safe_return_path`
-- linking to static files: `static_url`
+The block names topics and no functions, on purpose: a pasted list would go stale, while the
+overview always matches the installed version.
 
-Read the module's guide first: `uv run python -c "import degel_python_utils.env as m; help(m)"`
-(also `env_files`, `log`, `masking`, `files`, `web`).
+A comment on the dependency in `pyproject.toml` keeps the rest up to date:
+
+```toml
+dependencies = [
+    # On upgrade: read its CHANGELOG, replace any code of ours it now covers, and check
+    # that the topics in CLAUDE.md still fit.
+    "degel-python-utils>=2.1.1",
+]
 ```
 
 ## Developing degel-python-utils
