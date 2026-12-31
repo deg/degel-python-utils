@@ -11,6 +11,11 @@ The first and last 2 characters and the length are enough to tell two keys apart
 little to help anyone guess one. Under 16 characters only the length is shown, since 4
 characters would be much of the secret.
 
+`mask_url_password` hides too much rather than too little. A password may hold a `#`, `/` or
+`@` that should have been escaped, so everything from the first `:` after the `//` to the
+last `@` is hidden. A port followed by an `@` later in the URL looks the same, and is hidden
+too: `http://localhost:8080/@me` becomes `http://localhost:****@me`.
+
 # Clean a text that may contain one
 
 ```python
@@ -31,7 +36,6 @@ If your secrets are registered as private in :mod:`degel_python_utils.env`,
 import re
 from collections.abc import Iterable
 from typing import overload
-from urllib.parse import urlsplit, urlunsplit
 
 # In the order the documentation shows them.
 __all__ = [  # noqa: RUF022
@@ -65,6 +69,11 @@ KEY_PATTERNS: tuple[re.Pattern[str], ...] = (
 """The shapes of known API keys, which :func:`redact_secrets` removes from any text."""
 
 
+# Greedy up to the last @, and no URL parser: one ends the host at an unescaped #, ? or /, so
+# it finds no password, or only part of one, in a URL whose password holds such a character.
+_URL_PASSWORD = re.compile(r"(//[^:]*):.*@", re.DOTALL)
+
+
 def mask_secret(value: str) -> str:
     """Return a secret as a log may show it: ``ab…yz (39 chars)``.
 
@@ -80,17 +89,11 @@ def mask_secret(value: str) -> str:
 def mask_url_password(url: str) -> str:
     """Return ``https://user:pw@host/x`` as ``https://user:****@host/x``.
 
-    A URL with no password, or one that does not parse, is returned unchanged.
+    Everything from the first ``:`` after the ``//`` to the last ``@`` is hidden, even if the
+    URL is malformed. Text with no such part, such as a URL with no password, is returned
+    unchanged.
     """
-    try:
-        parts = urlsplit(url)
-        password = parts.password
-    except ValueError:
-        return url
-    if password is None:
-        return url
-    host = parts.netloc.rpartition("@")[2]
-    return urlunsplit(parts._replace(netloc=f"{parts.username or ''}:****@{host}"))
+    return _URL_PASSWORD.sub(r"\1:****@", url, count=1)
 
 
 @overload

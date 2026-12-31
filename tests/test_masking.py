@@ -48,8 +48,48 @@ class TestMaskUrlPassword:
     def test_text_that_is_not_a_url_is_unchanged(self) -> None:
         assert mask_url_password("not a url") == "not a url"
 
-    def test_an_unparseable_url_is_unchanged(self) -> None:
+    def test_an_unparseable_url_without_password_is_unchanged(self) -> None:
         assert mask_url_password("http://[::1") == "http://[::1"
+
+    @pytest.mark.parametrize(
+        "password", ["se#cret", "se?cret", "se/cret", "p@ss#word", "a:b", "a\nb"]
+    )
+    def test_hides_a_password_with_an_unescaped_character(self, password: str) -> None:
+        """A URL parser ends the host at the first # ? or /, and so misses the password."""
+        url = f"mongodb://u:{password}@host.example.invalid/db"
+        assert mask_url_password(url) == "mongodb://u:****@host.example.invalid/db"
+
+    def test_hides_the_password_of_an_unparseable_url(self) -> None:
+        assert mask_url_password("http://u:hunter2@[::1/x") == "http://u:****@[::1/x"
+
+    def test_hides_every_password_in_a_list_of_urls(self) -> None:
+        masked = mask_url_password("nats://u:first-pw@h1,nats://u:second-pw@h2")
+        assert masked == "nats://u:****@h2"
+
+    @pytest.mark.parametrize(
+        ("url", "masked"),
+        [
+            ("redis://:hunter2@host/0", "redis://:****@host/0"),
+            ("//u:hunter2@host/x", "//u:****@host/x"),
+        ],
+    )
+    def test_hides_a_password_with_no_user_or_no_scheme(self, url: str, masked: str) -> None:
+        assert mask_url_password(url) == masked
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "https://example.invalid/@user/post",
+            "https://example.invalid/?email=a@b.example",
+            "https://user@example.invalid:8080/x",
+        ],
+    )
+    def test_an_at_sign_that_follows_no_password_is_unchanged(self, url: str) -> None:
+        assert mask_url_password(url) == url
+
+    def test_a_port_before_a_later_at_sign_is_hidden_too(self) -> None:
+        """It cannot be told apart from a password that starts with digits."""
+        assert mask_url_password("http://localhost:8080/@me") == "http://localhost:****@me"
 
 
 class TestRedactSecrets:

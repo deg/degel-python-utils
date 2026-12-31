@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+- [BUG-FIX] `mask_url_password`, and so the startup banner, hides a password that contains an
+  unescaped `#`, `?` or `/`, one in a malformed URL, and every one in a list of URLs. 2.1.0
+  showed them. A URL with a port and a later `@` now has the text between them hidden too
+
 ## [v2.1.0] - 2026-12-30
 
 - The documentation site has a guide: a front page with a startup example, and a page for
