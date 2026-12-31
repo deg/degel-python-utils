@@ -102,7 +102,8 @@ verify-all-committed:
 
 # Generate the API documentation into docs/ (Google-style docstrings)
 document:
-	uv run pdoc -d google -t pdoc-template -o docs $(PACKAGE_NAME) $(MODULES)
+	VERSION=$$(uv version --short) && \
+	uv run pdoc -d google -t pdoc-template --footer-text "Version $$VERSION" -o docs $(PACKAGE_NAME) $(MODULES)
 .PHONY: document
 
 

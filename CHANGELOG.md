@@ -18,6 +18,7 @@
   copy does not go stale. Replace yours: the old one recommended `redact_secrets` without
   saying that it must be given your secrets. The package overview now recommends
   `the_app_env.redact`
+- The documentation site shows which version it describes
 
 ## [v2.1.0] - 2026-12-30
 

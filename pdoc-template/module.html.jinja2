@@ -40,8 +40,12 @@ of the module that defines it. #}
 {% endblock %}
 {# pdoc reads a name that starts with a dot as a relative import, so it would show the file
 name ".env" as "degel_python_utils.env", even in example code. Writing that dot as an HTML
-entity hides it from pdoc, and browsers show and copy a plain dot. #}
+entity hides it from pdoc, and browsers show and copy a plain dot.
+
+The front page also shows the version under its title. `make document` passes it as the
+footer text, which pdoc itself shows at the foot of every page's sidebar. #}
 {% macro docstring(var) %}
+    {% if var.kind == "module" and var.is_package and footer_text %}<p>{{ footer_text }}</p>{% endif %}
     {% if var.docstring %}
         {% set package_name = module.modulename.split(".")[0] %}
         {% set text = var.docstring | to_markdown | to_html | safe
