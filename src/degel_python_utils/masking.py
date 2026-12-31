@@ -27,7 +27,9 @@ key it was sent. It removes the secrets you give it by their own value, whatever
 format, and then anything that looks like a Google, OpenAI or Anthropic key.
 
 **A secret under 16 characters is not removed**, because replacing a short string could
-mangle ordinary words.
+mangle ordinary words. Nor is an OpenAI or Anthropic key that you did not give it, if it
+directly follows a word ending in a vowel, as in `valuesk-...`: that looks like the `sk-` in
+`risk-` or `task-`.
 
 If your secrets are registered as private in :mod:`degel_python_utils.env`,
 `the_app_env.redact(message)` does this without a list.

@@ -1,6 +1,6 @@
 [project]
 name = "degel-python-utils"
-version = "2.1.0"
+version = "2.1.1"
 description = "Shared Python utilities from Degel Software Ltd."
 readme = "README.md"
 license = "MIT"
