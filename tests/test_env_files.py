@@ -67,6 +67,50 @@ class TestPrecedence:
         assert os.environ[VAR] == "mongodb+srv://u:p@host/db"
 
 
+class TestValuesBuiltFromOthers:
+    """${VAR} follows the same precedence as the variables themselves."""
+
+    def test_an_override_from_the_shell_reaches_the_values_built_from_it(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """2.1.0 kept the shell's SECRET, but built VAR from the file's."""
+        monkeypatch.setenv(SECRET, "shell")
+        _write(tmp_path, ".env", f"{SECRET}=file\n{VAR}=${{{SECRET}}}/db\n")
+        load_env_files(tmp_path, FILES)
+        assert os.environ[VAR] == "shell/db"
+
+    def test_the_same_file_wins_over_an_earlier_one(self, tmp_path: Path) -> None:
+        _write(tmp_path, ".env", f"{SECRET}=earlier\n")
+        _write(tmp_path, ".env.local", f"{SECRET}=same\n{VAR}=${{{SECRET}}}/db\n")
+        load_env_files(tmp_path, FILES)
+        assert os.environ[VAR] == "same/db"
+
+    def test_a_later_file_does_not_change_a_value_already_built(self, tmp_path: Path) -> None:
+        _write(tmp_path, ".env", f"{SECRET}=earlier\n{VAR}=${{{SECRET}}}/db\n")
+        _write(tmp_path, ".env.local", f"{SECRET}=later\n")
+        load_env_files(tmp_path, FILES)
+        assert os.environ[SECRET] == "later"
+        assert os.environ[VAR] == "earlier/db"
+
+    def test_a_value_can_extend_its_own_earlier_one(self, tmp_path: Path) -> None:
+        _write(tmp_path, ".env", f"{VAR}=a\n{VAR}=${{{VAR}}}:b\n")
+        _write(tmp_path, ".env.local", f"{VAR}=${{{VAR}}}:c\n")
+        load_env_files(tmp_path, FILES)
+        assert os.environ[VAR] == "a:b:c"
+
+    def test_a_name_with_no_value_does_not_hide_an_earlier_one(self, tmp_path: Path) -> None:
+        _write(tmp_path, ".env", f"{SECRET}=earlier\n")
+        _write(tmp_path, ".env.local", f"{SECRET}\n{VAR}=${{{SECRET}}}/db\n")
+        load_env_files(tmp_path, FILES)
+        assert os.environ[SECRET] == "earlier"
+        assert os.environ[VAR] == "earlier/db"
+
+    def test_a_default_is_used_only_when_there_is_no_value(self, tmp_path: Path) -> None:
+        _write(tmp_path, ".env", f"{VAR}=${{{SECRET}:-fallback}}/db\n")
+        load_env_files(tmp_path, FILES)
+        assert os.environ[VAR] == "fallback/db"
+
+
 class TestLiteralValues:
     """Why the parsing is done here and not by make or the shell."""
 

@@ -5,6 +5,9 @@
 - [BUG-FIX] `mask_url_password`, and so the startup banner, hides a password that contains an
   unescaped `#`, `?` or `/`, one in a malformed URL, and every one in a list of URLs. 2.1.0
   showed them. A URL with a port and a later `@` now has the text between them hidden too
+- [BUG-FIX] `load_env_files`: `${VAR}` takes the environment's value before a file's, so
+  overriding a variable from the shell also reaches the values built from it. Check any
+  `${VAR}` whose name the shell sets too, such as `USER`: it now gets the shell's value
 
 ## [v2.1.0] - 2026-12-30
 

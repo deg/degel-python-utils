@@ -28,8 +28,13 @@ wrong database, so each application states its own.
 
 # What a value may contain
 
-- `${VAR}` takes its value from the files loaded before it and the environment, so one
-  file can choose a URL that another keeps secret: `DATABASE_URL=${DATABASE_PROD_URL}`.
+- `${VAR}` follows the same rules: the environment's value if it has one, or else the last
+  one read so far, from this file or those before it. So one file can choose a URL that
+  another keeps secret, `DATABASE_URL=${DATABASE_PROD_URL}`, and a variable you override
+  from the shell also reaches the values built from it.
+    - A name the shell already sets, such as `USER`, takes the shell's value.
+    - A value is built where it is read. If a later file changes `VAR`, a value that an
+      earlier file built from it stays as it was.
 - Everything else is literal text. A `#` inside a value, or a `$` not followed by `{`, is
   kept. Reading the same file with make or a shell would change both.
 
@@ -51,6 +56,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from dotenv import dotenv_values
+from dotenv.main import DotEnv, resolve_variables
 
 # In the order the documentation shows them.
 __all__ = [  # noqa: RUF022
@@ -107,11 +113,19 @@ def load_env_files(
     for path in paths:
         _check_forbidden(path, (forbidden or {}).get(path.name, {}))
 
-    preset = set(os.environ)
-    for path in paths:
-        for key, value in dotenv_values(path).items():
-            if key not in preset and value is not None:
-                os.environ[key] = value
+    # All the files in one pass, with os.environ untouched until the end. dotenv_values would
+    # take ${VAR} from the same file before the environment. Resolving file by file with
+    # override=False would take it from an earlier file before this one, since the earlier
+    # file's values would by then be in the environment.
+    settings = [
+        (key, value)
+        for path in paths
+        for key, value in DotEnv(path, encoding="utf-8").parse()
+        if value is not None
+    ]
+    for key, value in resolve_variables(settings, override=False).items():
+        if key not in os.environ and value is not None:
+            os.environ[key] = value
     return paths
 
 
