@@ -64,7 +64,18 @@ REDACTED = "[REDACTED]"
 KEY_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"AIza[0-9A-Za-z_\-]{30,}"),  # Google, older format (39 characters)
     re.compile(r"AQ\.[0-9A-Za-z_\-.]{30,}"),  # Google AI Studio, current format (53)
-    re.compile(r"sk-[A-Za-z0-9_\-]{20,}"),  # OpenAI and Anthropic
+    # OpenAI and Anthropic. Ordinary text holds sk- too, in task-<uuid> or a page address with
+    # risk-management in it, so two things tell a key apart:
+    # - It does not continue a word ending in a vowel and "sk", as nearly all English words
+    #   in -sk do. Refusing any letter or digit before it would miss a key that follows %3D,
+    #   an escaped newline or a color code.
+    # - It has a digit or an upper-case letter, unlike sk-learn-tutorial-for-beginners. The
+    #   search for one stops after 100 characters: unlimited, it would take minutes on a long
+    #   text full of sk-.
+    re.compile(
+        r"(?<![A-Za-z][aeiouAEIOU])(?<!\b[aeiouAEIOU])"
+        r"sk-(?=[a-z_\-]{0,100}[A-Z0-9])[A-Za-z0-9_\-]{20,}"
+    ),
 )
 """The shapes of known API keys, which :func:`redact_secrets` removes from any text."""
 

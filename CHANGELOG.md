@@ -8,6 +8,8 @@
 - [BUG-FIX] `load_env_files`: `${VAR}` takes the environment's value before a file's, so
   overriding a variable from the shell also reaches the values built from it. Check any
   `${VAR}` whose name the shell sets too, such as `USER`: it now gets the shell's value
+- [BUG-FIX] `redact_secrets` and `the_app_env.redact` leave words such as `risk-` and `task-`
+  alone. 2.1.0 took the `sk-` in them for the start of an OpenAI or Anthropic key
 
 ## [v2.1.0] - 2026-12-30
 

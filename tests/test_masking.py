@@ -119,5 +119,41 @@ class TestRedactSecrets:
         text = "Asking AQ. and sk- about AIza, briefly."
         assert redact_secrets(text) == text
 
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "https://blog.example.invalid/risk-management-framework-for-ai",
+            "task-550e8400-e29b-41d4-a716-446655440000 finished",
+            "my_task-550e8400-e29b-41d4-a716-446655440000",
+            "disk-usage-report-2026-12-31-final.txt",
+            "Task-List-For-The-New-Release-Plan",
+            "ask-the-experts-session-2026-final",
+            "/sk-learn-pipeline-tutorial-for-beginners",
+        ],
+    )
+    def test_words_that_hold_sk_are_unchanged(self, text: str) -> None:
+        """2.1.0 took the sk- in risk- or task- for the start of a key."""
+        assert redact_secrets(text) == text
+
+    @pytest.mark.parametrize(
+        "before",
+        ["key=", '"', "key%3D", "key%3a", "%0A", "\\n", "\\u000a", "\x1b[32m", "1", "key", "_"],
+    )
+    def test_removes_a_key_whatever_it_directly_follows(self, before: str) -> None:
+        """A plain word boundary would miss a key after an escape or a color code."""
+        assert redact_secrets(f"{before}{ANTHROPIC_KEY} rejected") == f"{before}{REDACTED} rejected"
+
+    @pytest.mark.parametrize(
+        "key",
+        [
+            "sk-" + "0a1b" * 8,
+            "sk-proj-" + "aB3_-xY9" * 6,
+            "sk-" + "a" * 19 + "7",
+            "sk-" + "a" * 40 + "Z",
+        ],
+    )
+    def test_removes_each_form_of_sk_key(self, key: str) -> None:
+        assert redact_secrets(f"key {key}.") == f"key {REDACTED}."
+
     def test_none_passes_through(self) -> None:
         assert redact_secrets(None) is None
