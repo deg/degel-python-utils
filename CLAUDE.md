@@ -41,10 +41,22 @@ make clean      make outdated make document make build    make publish
 - `make build` runs verify-changelog, verify-all-committed, lint and test-all first, so it
   refuses to proceed unless `CHANGELOG.md` has the current version and the tree is fully
   committed: update the changelog as part of the change, not after.
-- `make publish` does not upload: it pushes the branch and a `vX.Y.Z` tag (two pushes,
-  each needing David's yes), and `.github/workflows/publish.yml` uploads to PyPI by
-  trusted publishing, then deploys the API docs to GitHub Pages. There is no PyPI token
-  to use or look for, and no gh-pages branch to push.
+- `make publish` does not upload: it pushes the branch and a `vX.Y.Z` tag, and
+  `.github/workflows/publish.yml` uploads to PyPI by trusted publishing, then deploys the
+  API docs to GitHub Pages. There is no PyPI token to use or look for, and no gh-pages
+  branch to push.
+- The upload waits for David's approval: he is the required reviewer of the `pypi`
+  environment on GitHub. So the question before `make publish` names three things: pushing
+  `main`, pushing the tag, and approving the PyPI upload. If his yes covers the approval,
+  wait for that run's "Check and build" job to pass, then approve that run alone:
+
+  ```bash
+  gh api --method POST repos/deg/degel-python-utils/actions/runs/<run id>/pending_deployments \
+    -F "environment_ids[]=$(gh api repos/deg/degel-python-utils/environments/pypi --jq .id)" \
+    -f state=approved -f comment="Approved by David in the Claude Code session"
+  ```
+
+  If it does not, do not approve: give him the run's link and say that it waits for him.
 - Commits run pre-commit through beads' git hook (`.beads/hooks/pre-commit`), and
   pre-commit runs `make lint` if a Python file is staged: after a change to anything else,
   run it yourself. Do not run `pre-commit install`: git's `core.hooksPath` points at

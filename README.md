@@ -101,9 +101,10 @@ anywhere: PyPI trusts that workflow, in this repository, to upload this project.
 2. Add the version's entry to `CHANGELOG.md` and commit.
 3. `make publish` checks the changelog, the clean tree, lint and tests, then pushes the
    branch and a `vX.Y.Z` tag.
-4. The workflow checks that the tag matches the version, lints, tests, builds and
-   uploads to PyPI, then deploys the API docs to GitHub Pages. Watch it under the
-   repository's Actions tab.
+4. The workflow checks that the tag matches the version, lints, tests and builds. It then
+   waits for approval: open the run under the repository's Actions tab, click "Review
+   deployments", tick `pypi` and approve.
+5. It uploads to PyPI, then deploys the API docs to GitHub Pages.
 
 `make document` builds the same docs locally, into `docs/`. Their text is the docstrings:
 the package's is the front page, and each module's opens its own page.
@@ -113,7 +114,8 @@ One-time setup, needed before the first release this way:
   owner `deg`, repository `degel-python-utils`, workflow `publish.yml` and environment
   `pypi`.
 - On GitHub, in the repository's Settings under Pages, set the source to "GitHub
-  Actions"; then under Environments, let `github-pages` deploy from tags matching `v*`.
+  Actions"; then under Environments, let `github-pages` deploy from tags matching `v*`,
+  and give `pypi` a required reviewer and the same tag rule.
 
 
 ## Contact
