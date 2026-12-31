@@ -126,6 +126,25 @@ class TestLiteralValues:
         load_env_files(tmp_path, FILES)
         assert "$HOME" in os.environ[VAR]
 
+    @pytest.mark.parametrize(
+        ("written", "loaded"),
+        [
+            ("foo #bar", "foo"),
+            ('"foo #bar"', "foo #bar"),
+            ("'foo #bar'", "foo #bar"),
+            (r'"a\nb"', "a\nb"),
+            (r"'a\nb'", r"a\nb"),
+            (r"a\nb", r"a\nb"),
+            (f"'${{{SECRET}}}'", "kept"),
+        ],
+    )
+    def test_comments_quotes_and_escapes_are_as_the_guide_says(
+        self, tmp_path: Path, written: str, loaded: str
+    ) -> None:
+        _write(tmp_path, ".env", f"{SECRET}=kept\n{VAR}={written}\n")
+        load_env_files(tmp_path, FILES)
+        assert os.environ[VAR] == loaded
+
     def test_dotenv_parses_those_values_the_same_way(self, tmp_path: Path) -> None:
         """Guards the two tests above against a change in python-dotenv."""
         _write(tmp_path, ".env", "K1=abc#def\nK2=abc$HOME\n")

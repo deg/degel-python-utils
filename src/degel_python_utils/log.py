@@ -12,8 +12,9 @@ logger.minor("Light detail")
 # Levels
 
 From quiet to loud: DEBUG, **MINOR**, INFO, **MAJOR**, WARNING, ERROR, CRITICAL. A logger
-starts at INFO, so MINOR lines are hidden until you lower the level, for one logger with
-`logger.setLevel(MINOR_LEVEL)` or for all of them with `set_global_log_level(MINOR_LEVEL)`.
+starts at INFO, so MINOR lines are hidden until you lower the level: for one logger with
+`logger.setLevel(MINOR_LEVEL)`, or for all those already created with
+`set_global_log_level(MINOR_LEVEL)`. A logger created after that call starts at INFO again.
 
 # Color
 

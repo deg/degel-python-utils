@@ -40,7 +40,8 @@ myapp environment at 2027-01-01 09:00:00 UTC
 # What to use for what
 
 Each module has a page of its own, with a guide and then the reference: click its name
-below or in the sidebar. Everything can be imported from `degel_python_utils` itself.
+below or in the sidebar. Every function and class can be imported from `degel_python_utils`
+itself. A few constants, such as `KEY_PATTERNS`, are only in their module.
 
 ## Settings
 

@@ -11,6 +11,9 @@
 - [BUG-FIX] `redact_secrets` and `the_app_env.redact` leave words such as `risk-` and `task-`
   alone. 2.1.0 took the `sk-` in them for the start of an OpenAI or Anthropic key
 - [BUG-FIX] `setup_logger` prints to stdout even if the logger already has a file handler
+- The guides are corrected: which `.env` values need quotes, which loggers
+  `set_global_log_level` changes, when an unset variable gives a warning, and which names
+  can be imported from the package itself
 
 ## [v2.1.0] - 2026-12-30
 

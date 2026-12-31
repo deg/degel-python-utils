@@ -46,8 +46,9 @@ make clean      make outdated make document make build    make publish
   trusted publishing, then deploys the API docs to GitHub Pages. There is no PyPI token
   to use or look for, and no gh-pages branch to push.
 - Commits run pre-commit through beads' git hook (`.beads/hooks/pre-commit`), and
-  pre-commit runs `make lint`. Do not run `pre-commit install`: git's `core.hooksPath`
-  points at `.beads/hooks`.
+  pre-commit runs `make lint` if a Python file is staged: after a change to anything else,
+  run it yourself. Do not run `pre-commit install`: git's `core.hooksPath` points at
+  `.beads/hooks`. A new clone has no hook until that is set (see the README).
 
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:1105d646 -->

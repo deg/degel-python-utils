@@ -1,4 +1,4 @@
-"""Load settings from several `.env` files, with clear rules about which one wins.
+r"""Load settings from several `.env` files, with clear rules about which one wins.
 
 Most applications call this through the registry, which then lists the files it read in
 the startup report:
@@ -35,8 +35,13 @@ wrong database, so each application states its own.
     - A name the shell already sets, such as `USER`, takes the shell's value.
     - A value is built where it is read. If a later file changes `VAR`, a value that an
       earlier file built from it stays as it was.
-- Everything else is literal text. A `#` inside a value, or a `$` not followed by `{`, is
-  kept. Reading the same file with make or a shell would change both.
+- **Quote a value that holds a space followed by `#`**, as a password may: `"foo #bar"`.
+  Without quotes the `#` starts a comment, and the value is cut short to `foo`. A `#` with
+  no space before it is kept.
+- Quotes around a value are removed. In double quotes, escapes such as `\n` are expanded; in
+  single quotes and without quotes, `\n` stays as it is. `${VAR}` is replaced everywhere,
+  even in single quotes.
+- A `$` not followed by `{` is kept. make or a shell, reading the same file, would change it.
 
 # Keep a setting out of the wrong file
 

@@ -23,7 +23,8 @@ the_app_env.register_env_var(
 - `default`: what to use when it is unset.
 - `refuse`: values that stop the program, such as the sample in an example env file.
 
-With none of these, an unset variable gives a warning, and reads as None.
+An unset variable that is neither required nor given a default gives a warning, and reads as
+None. That includes a private one.
 
 # Report them
 

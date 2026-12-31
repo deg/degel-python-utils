@@ -77,7 +77,14 @@ make test-all    # pytest on Python 3.12 and 3.14
 make format      # reformat, and apply ruff's safe fixes
 ```
 
-Each commit runs pre-commit through the beads git hook, and pre-commit runs `make lint`.
+Commits are checked by a git hook, which a new clone does not use until you turn it on:
+
+```bash
+git config core.hooksPath .beads/hooks
+```
+
+The hook runs pre-commit, which runs `make lint` when the commit includes a Python file.
+Commit with `uv run git commit`, so that the hook finds the pre-commit in `.venv`.
 
 ## Distributing degel-python-utils
 
