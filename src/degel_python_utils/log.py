@@ -135,8 +135,23 @@ def _app_logger(name: str) -> AppLogger:
     return cast("AppLogger", logger)
 
 
+def _is_console_handler(handler: logging.Handler) -> bool:
+    """Whether the handler prints, rather than writing to a file.
+
+    A FileHandler is a StreamHandler too. The stream itself is not compared with sys.stdout,
+    which pytest and redirection replace: a repeated setup_logger would then add a second
+    handler.
+    """
+    return isinstance(handler, logging.StreamHandler) and not isinstance(
+        handler, logging.FileHandler
+    )
+
+
 def setup_logger(name: str) -> AppLogger:
     """Return the named logger, writing to stdout, without ever adding a second handler.
+
+    Handlers the logger already has are kept. One that writes to a file does not stop the
+    stdout handler from being added; any other stream handler does.
 
     The logger starts at INFO and does not propagate to the root logger, so a line is
     printed once even when the application also configures logging. Other loggers are not
@@ -153,7 +168,7 @@ def setup_logger(name: str) -> AppLogger:
     if logger.level == logging.NOTSET:
         logger.setLevel(logging.INFO)
 
-    if not any(isinstance(handler, logging.StreamHandler) for handler in logger.handlers):
+    if not any(_is_console_handler(handler) for handler in logger.handlers):
         handler = logging.StreamHandler(sys.stdout)
         formatter: logging.Formatter
         if _wants_color():

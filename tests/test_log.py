@@ -7,6 +7,7 @@ of printing.
 
 import logging
 from collections.abc import Iterator
+from pathlib import Path
 
 import colorlog
 import pytest
@@ -74,6 +75,30 @@ class TestSetupLogger:
         assert len(second.handlers) == 1
         second.info("once")
         assert capsys.readouterr().out.count("once") == 1
+
+    def test_prints_when_the_logger_already_writes_to_a_file(
+        self, logger_name: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """2.1.0 took the file handler, a StreamHandler too, for the console's."""
+        log_file = tmp_path / "app.log"
+        file_handler = logging.FileHandler(log_file)
+        logging.getLogger(logger_name).addHandler(file_handler)
+        setup_logger(logger_name)
+        setup_logger(logger_name).info("once")
+        file_handler.close()
+        assert capsys.readouterr().out.count("once") == 1
+        assert log_file.read_text().count("once") == 1
+
+    def test_keeps_a_stream_handler_the_logger_already_has(
+        self, logger_name: str, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        own = logging.StreamHandler()  # stderr
+        logging.getLogger(logger_name).addHandler(own)
+        logger = setup_logger(logger_name)
+        assert logger.handlers == [own]
+        logger.info("once")
+        captured = capsys.readouterr()
+        assert (captured.out + captured.err).count("once") == 1
 
     def test_does_not_propagate_to_root(self, logger_name: str) -> None:
         assert setup_logger(logger_name).propagate is False
